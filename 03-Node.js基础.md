@@ -89,7 +89,38 @@ console.log(add(1, 2)); // 3
 console.log(subtract(5, 3)); // 2
 ```
 
-### 2.3 模块加载机制
+> **⚠️ 注意**：在 ES Modules 中，`__dirname` 和 `__filename` 不可直接使用。需要通过 `import.meta.url` 获取：
+> ```typescript
+> import { fileURLToPath } from 'url';
+> import { dirname } from 'path';
+> 
+> const __filename = fileURLToPath(import.meta.url);
+> const __dirname = dirname(__filename);
+> ```
+> 另外，ES Modules 中所有导入路径必须包含文件扩展名（如 `./utils.js` 而非 `./utils`）。
+
+### 2.3 CommonJS 与 ES Modules 混用
+
+```typescript
+// 在 TypeScript 中同时支持两种模块系统
+// tsconfig.json
+{
+  "compilerOptions": {
+    "module": "ESNext",       // 使用 ES Modules 语法
+    "moduleResolution": "node",
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true   // 允许 CJS/AMD 模块默认导入
+  }
+}
+
+// 导入 CommonJS 模块
+import express from 'express';  // esModuleInterop 使其可用
+
+// 或使用 import() 动态导入
+const express = await import('express');
+```
+
+### 2.4 模块加载机制
 
 ```javascript
 // 内置模块
@@ -566,7 +597,46 @@ readFiles();
 
 ---
 
-## 9. 事件模块
+## 9. process.nextTick
+
+`process.nextTick` 用于在当前操作完成后、事件循环的下一次轮询前立即执行回调。
+
+```typescript
+// process.nextTick 的执行优先级
+console.log('start');
+
+process.nextTick(() => {
+  console.log('nextTick callback');
+});
+
+setTimeout(() => {
+  console.log('setTimeout callback');
+}, 0);
+
+Promise.resolve().then(() => {
+  console.log('Promise.then');
+});
+
+console.log('end');
+
+// 输出顺序：
+// start
+// end
+// nextTick callback（优先级最高，在所有微任务之前）
+// Promise.then
+// setTimeout callback
+```
+
+> **💡 提示**：`process.nextTick` 适合在以下场景使用：
+> - 在事件循环继续之前执行需要高优先级的回调
+> - 处理错误报告
+> - 在构造函数中安全地调用用户定义的事件处理器
+>
+> 注意：过度使用 `process.nextTick` 会阻塞事件循环，导致 I/O 饥饿。
+
+---
+
+## 10. 事件模块
 
 ```typescript
 import { EventEmitter } from 'events';
@@ -607,9 +677,9 @@ emitter.emit('bye', 'Bob'); // 无输出
 
 ---
 
-## 10. 常见错误
+## 11. 常见错误
 
-### 10.1 回调地狱
+### 11.1 回调地狱
 
 ```typescript
 // 错误：嵌套过深的回调
@@ -631,7 +701,7 @@ async function readAllFiles() {
 }
 ```
 
-### 10.2 未处理的 Promise 拒绝
+### 11.2 未处理的 Promise 拒绝
 
 ```typescript
 // 错误：未处理的 Promise 拒绝
@@ -655,7 +725,7 @@ async function fetchData() {
 fetchData();
 ```
 
-### 10.3 同步操作阻塞事件循环
+### 11.3 同步操作阻塞事件循环
 
 ```typescript
 // 错误：长时间运行的同步操作
@@ -674,7 +744,51 @@ function heavyComputation() {
 
 ---
 
-## 11. 面试题
+## 12. 最佳实践
+
+### 12.1 模块系统选择
+
+| 场景 | 推荐 | 说明 |
+|------|------|------|
+| 新项目 | ES Modules | Node.js 官方推荐，支持静态分析和 Tree Shaking |
+| 兼容性要求高 | CommonJS | 生态成熟，所有库都支持 |
+| TypeScript 项目 | ES Modules 语法 + tsc 编译为 CommonJS | 兼顾开发体验和兼容性 |
+
+### 12.2 文件操作规范
+
+```typescript
+// ✅ 推荐：使用 fs/promises API
+import * as fs from 'fs/promises';
+
+async function processFile() {
+  try {
+    const content = await fs.readFile('./input.txt', 'utf-8');
+    const result = await transformContent(content);
+    await fs.writeFile('./output.txt', result);
+  } catch (err) {
+    console.error('File operation failed:', err);
+  }
+}
+
+// ✅ 大文件操作：使用流，避免一次性加载到内存
+const readStream = fs.createReadStream('./large-file.txt');
+const writeStream = fs.createWriteStream('./output.txt');
+readStream.pipe(writeStream);
+
+// ⚠️ 避免：同步阻塞操作在生产环境中使用
+// fs.readFileSync() 会阻塞事件循环
+```
+
+### 12.3 错误处理要点
+
+1. **始终处理错误**：异步操作必须有 `.catch()` 或 `try/catch`
+2. **使用 `process.on('unhandledRejection')`**：兜底捕获未处理的 Promise 拒绝
+3. **使用 `process.on('uncaughtException')`**：捕获未处理的异常，记录日志后退出
+4. **优雅关闭**：监听 `SIGINT`/`SIGTERM` 信号，清理资源后退出
+
+---
+
+## 13. 面试题
 
 ### Q1: Node.js 的事件循环是怎样的？
 
@@ -700,8 +814,11 @@ function heavyComputation() {
 ### Q4: process.nextTick 和 setImmediate 有什么区别？
 
 **A**: 
-- `process.nextTick` 在当前操作完成后立即执行，优先级最高
-- `setImmediate` 在事件循环的 check 阶段执行
+- `process.nextTick`：在当前操作完成后立即执行回调，它独立于事件循环，不属于任何阶段。执行时机在所有微任务（Promise.then）之前，但在同步代码之后。
+- `setImmediate`：在事件循环的 check 阶段执行，属于 macrotask。每次事件循环迭代中只会执行一次。
+- 执行优先级：`process.nextTick` > Promise.then > `setImmediate`
+
+> **⚠️ 注意**：`process.nextTick` 不是微任务（microtask），它有自己独立的执行队列。但它确实在 Promise 微任务之前执行。
 
 ---
 

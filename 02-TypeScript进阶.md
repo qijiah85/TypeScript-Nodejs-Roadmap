@@ -568,6 +568,36 @@ type Distribute<T, U> = T extends any ? (U extends T ? never : U) : never;
 type A = Distribute<number | string, number | string | boolean>; // boolean
 ```
 
+### 7.3 可变元组类型
+
+可变元组类型（Variadic Tuple Types）允许在元组类型中使用剩余参数进行灵活操作。
+
+```typescript
+// 可变元组类型：在类型层面操作元组
+type Push<T extends any[], V> = [...T, V];
+type Pop<T extends any[]> = T extends [...infer Rest, infer Last] ? Rest : never;
+type Shift<T extends any[]> = T extends [infer First, ...infer Rest] ? Rest : never;
+type Unshift<T extends any[], V> = [V, ...T];
+
+type T1 = Push<[1, 2], 3>;    // [1, 2, 3]
+type T2 = Pop<[1, 2, 3]>;     // [1, 2]
+type T3 = Shift<[1, 2, 3]>;   // [2, 3]
+type T4 = Unshift<[1, 2], 0>; // [0, 1, 2]
+
+// 反转元组类型
+type Reverse<T extends any[]> = T extends [infer First, ...infer Rest]
+  ? [...Reverse<Rest>, First]
+  : [];
+
+type Reversed = Reverse<[1, 2, 3]>; // [3, 2, 1]
+
+// 连接两个元组
+type Concat<A extends any[], B extends any[]> = [...A, ...B];
+type Combined = Concat<[1, 2], ['a', 'b']>; // [1, 2, 'a', 'b']
+```
+
+> **💡 提示**：可变元组类型是 TypeScript 4.0 引入的特性，在函数重载、类型安全的数组操作等场景中非常有用。配合 `infer` 关键字可以实现强大的类型操作。
+
 ---
 
 ## 8. 编译优化
@@ -583,16 +613,26 @@ type A = Distribute<number | string, number | string | boolean>; // boolean
 }
 ```
 
-### 8.2 跳过类型检查
+启用增量编译后，TypeScript 会将之前的编译信息缓存到 `.tsbuildinfo` 文件中，后续编译仅处理变更的文件。
+
+### 8.2 项目引用
 
 ```json
+// tsconfig.json
 {
   "compilerOptions": {
-    "skipLibCheck": true,
-    "noEmit": true
-  }
+    "composite": true,
+    "declaration": true
+  },
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/auth" },
+    { "path": "./packages/api" }
+  ]
 }
 ```
+
+项目引用允许将大型项目拆分为多个独立编译的子项目，显著提升编译速度。
 
 ### 8.3 编译速度优化
 
@@ -601,10 +641,25 @@ type A = Distribute<number | string, number | string | boolean>; // boolean
   "compilerOptions": {
     "isolatedModules": true,
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "assumeChangesOnlyAffectDirectDependencies": true
   }
 }
 ```
+
+> **⚠️ 注意**：`skipLibCheck: true` 会跳过 `.d.ts` 类型声明文件的检查。这可以显著提升编译速度，但也意味着第三方库的类型错误不会被发现。仅在确认第三方库类型无误时使用。
+
+### 8.4 构建工具集成
+
+| 工具 | 特点 | 适用场景 |
+|------|------|----------|
+| `tsc` | 官方编译器，零配置 | 小型项目 |
+| `ts-node` | 直接运行 TS 文件 | 开发/脚本 |
+| `tsup` | 基于 esbuild 的打包器 | 库/工具发布 |
+| `vite` | 基于 esbuild 的构建工具 | Web 应用 |
+| `Babel` | 插件化编译 | 自定义转换需求 |
 
 ---
 
@@ -663,7 +718,71 @@ type SimpleType<T> = {
 
 ---
 
-## 10. 面试题
+## 10. 最佳实践
+
+### 10.1 装饰器使用场景
+
+装饰器在以下场景中特别有价值：
+
+| 场景 | 示例 | 说明 |
+|------|------|------|
+| 日志记录 | `@log` | 自动记录方法调用参数和返回值 |
+| 权限校验 | `@Roles('admin')` | 在方法执行前检查用户角色 |
+| 缓存 | `@Cache(60)` | 缓存方法返回值，避免重复计算 |
+| 参数验证 | `@Validate()` | 自动验证方法参数是否符合预期 |
+| 事务管理 | `@Transactional()` | 确保方法在数据库事务中执行 |
+
+> **💡 提示**：NestJS 框架大量使用装饰器实现路由、依赖注入、守卫、拦截器等功能。学习装饰器是掌握 NestJS 的基础。
+
+### 10.2 类型体操的度
+
+```typescript
+// ✅ 合理使用：工具类型库
+type Nullable<T> = T | null;
+type Optional<T, K extends keyof T = keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+
+// ❌ 过度使用：复杂类型映射影响可读性
+// 如果类型超过 3 层嵌套或逻辑过于复杂，考虑使用简单的类型断言替代
+```
+
+**判断标准**：
+- 类型是否在多处复用？→ 适合抽象为工具类型
+- 类型逻辑是否易于理解？→ 保持简洁
+- 类型是否影响运行时性能？→ 类型操作仅在编译时进行，不影响运行时
+
+### 10.3 模块解析最佳实践
+
+```json
+// 推荐的路径别名配置
+{
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "paths": {
+      "@config/*": ["config/*"],
+      "@models/*": ["models/*"],
+      "@services/*": ["services/*"],
+      "@utils/*": ["utils/*"],
+      "@types/*": ["types/*"]
+    }
+  }
+}
+```
+
+**配套运行时配置**（确保编译和运行时路径一致）：
+- Node.js 环境：使用 `tsconfig-paths` 注册
+- Vite 环境：使用 `vite-tsconfig-paths` 插件
+- NestJS 环境：使用 `@nestjs/config` + `paths` 配置
+
+### 10.4 声明文件编写规范
+
+1. **优先使用 `@types/xxx`**：大多数流行库都有官方类型声明
+2. **模块化声明**：每个库一个 `.d.ts` 文件，放在 `types/` 目录
+3. **精确类型**：避免使用 `any`，尽可能提供精确的类型定义
+4. **版本对应**：确保类型声明与库版本匹配
+
+---
+
+## 11. 面试题
 
 ### Q1: 什么是条件类型？如何使用 infer？
 

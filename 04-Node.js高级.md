@@ -136,7 +136,58 @@ process.on('SIGINT', () => {
 });
 ```
 
-### 2.2 工作进程
+### 2.2 集群模式（cluster）
+
+`cluster` 模块是 Node.js 官方提供的多进程解决方案，专门用于扩展 Web 服务器。
+
+```typescript
+import * as cluster from 'cluster';
+import * as os from 'os';
+
+if (cluster.isPrimary || cluster.isMaster) {
+  const numWorkers = os.cpus().length;
+  
+  console.log(`Primary ${process.pid} is running`);
+  console.log(`Forking ${numWorkers} workers...`);
+  
+  // Fork 工作进程
+  for (let i = 0; i < numWorkers; i++) {
+    cluster.fork();
+  }
+  
+  // 监听工作进程事件
+  cluster.on('exit', (worker, code, signal) => {
+    console.log(`Worker ${worker.process.pid} died`);
+    // 自动重启死掉的 worker
+    cluster.fork();
+  });
+  
+  cluster.on('fork', (worker) => {
+    console.log(`Worker ${worker.process.pid} forked`);
+  });
+  
+} else {
+  // 工作进程：启动 HTTP 服务器
+  import('http').then(({ default: http }) => {
+    const server = http.createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(`Hello from worker ${process.pid}`);
+    });
+    
+    server.listen(3000, () => {
+      console.log(`Worker ${process.pid} started`);
+    });
+  });
+}
+```
+
+> **💡 提示**：相比手动使用 `child_process.fork()`，`cluster` 模块的优势在于：
+> - 自动处理端口共享（多个 worker 监听同一端口）
+> - 内置轮询负载均衡
+> - 提供 `cluster.isPrimary`/`cluster.isWorker` 便捷判断
+> - 支持工作进程自动重启
+
+### 2.3 工作进程
 
 ```typescript
 // worker.ts
@@ -167,7 +218,7 @@ process.on('SIGINT', () => {
 });
 ```
 
-### 2.3 进程间通信
+### 2.4 进程间通信
 
 ```typescript
 // 主进程发送消息
@@ -780,7 +831,85 @@ function handleRequestOptimized(data: any) {
 
 ---
 
-## 10. 面试题
+## 10. 最佳实践
+
+### 10.1 事件循环优化
+
+| 问题 | 解决方案 |
+|------|----------|
+| 同步 CPU 密集计算阻塞主线程 | 使用 `worker_threads` 或 `child_process` |
+| 大量小任务阻塞事件循环 | 使用 `setImmediate`/`process.nextTick` 分批处理 |
+| 避免在 I/O 回调中执行同步操作 | 所有 I/O 操作使用异步 API |
+| 合理使用微任务 | 微任务（Promise.then）会在当前事件循环阶段结束时全部执行，避免堆叠过多 |
+
+### 10.2 内存管理要点
+
+```typescript
+// ✅ 监控内存使用
+setInterval(() => {
+  const { rss, heapUsed } = process.memoryUsage();
+  const heapUsedMB = (heapUsed / 1024 / 1024).toFixed(2);
+  const rssMB = (rss / 1024 / 1024).toFixed(2);
+  
+  if (heapUsedMB > 1024) { // 超过 1GB
+    console.warn('High memory usage:', { heapUsedMB, rssMB });
+    // 考虑触发告警或重启
+  }
+}, 30000);
+
+// ✅ 使用流式处理大文件，避免全量加载
+const readStream = fs.createReadStream('./large-file.csv');
+const writeStream = fs.createWriteStream('./output.json');
+
+readStream
+  .pipe(transformStream)  // 转换流
+  .pipe(writeStream);
+
+// ⚠️ 避免：将大文件一次性读入内存
+// const data = fs.readFileSync('./large-file.csv'); // 可能导致 OOM
+```
+
+### 10.3 进程与集群选择
+
+| 方案 | 适用场景 | 特点 |
+|------|----------|------|
+| `cluster` 模块 | Web 服务器 | 简单易用，内置负载均衡 |
+| `worker_threads` | CPU 密集计算 | 共享内存，线程间通信快 |
+| `child_process.fork()` | 独立任务 | 进程隔离，稳定性高 |
+| PM2 | 生产环境管理 | 进程守护、日志、监控一体化 |
+
+### 10.4 PM2 生产部署
+
+```json
+// ecosystem.config.js
+module.exports = {
+  apps: [{
+    name: 'my-app',
+    script: './dist/index.js',
+    instances: 'max',          // 使用所有 CPU 核心
+    exec_mode: 'cluster',      // 集群模式
+    env: {
+      NODE_ENV: 'production',
+      PORT: 3000
+    },
+    // 日志配置
+    error_file: './logs/error.log',
+    out_file: './logs/output.log',
+    log_date_format: 'YYYY-MM-DD HH:mm:ss',
+    // 内存限制
+    max_memory_restart: '1G',
+    // 自动重启
+    autorestart: true,
+    watch: false,
+    // 重启延迟
+    restart_delay: 3000
+  }]
+};
+```
+
+---
+
+## 11. 面试题
 
 ### Q1: 什么是事件循环？有哪些阶段？
 

@@ -724,9 +724,76 @@ export class UserResolver {
 
 ---
 
-## 11. 常见错误
+## 11. 执行顺序与生命周期
 
-### 11.1 忘记导出提供者
+### 11.1 请求处理管道
+
+NestJS 的请求处理遵循以下管道顺序：
+
+```
+请求进入
+  │
+  ▼
+[全局中间件] ──→ [路由中间件] ──→ [方法中间件]
+  │
+  ▼
+[全局守卫] ──→ [控制器守卫] ──→ [方法守卫]
+  │
+  ▼
+[全局拦截器（前置）] ──→ [控制器拦截器（前置）] ──→ [方法拦截器（前置）]
+  │
+  ▼
+[参数管道] ──→ [方法执行]
+  │
+  ▼
+[方法拦截器（后置）] ──→ [控制器拦截器（后置）] ──→ [全局拦截器（后置）]
+  │
+  ▼
+[全局过滤器] ──→ [控制器过滤器] ──→ [方法过滤器]（仅在异常时）
+  │
+  ▼
+响应返回
+```
+
+> **💡 提示**：理解这个执行顺序对于调试 NestJS 应用非常重要。守卫在中间件之后执行，拦截器环绕在方法执行前后，过滤器只在异常时触发。
+
+### 11.2 生命周期钩子
+
+```typescript
+import { Injectable, OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown } from '@nestjs/common';
+
+@Injectable()
+export class DatabaseService implements OnModuleInit, OnModuleDestroy {
+  async onModuleInit() {
+    console.log('Module initialized - connecting to database...');
+    await this.connect();
+  }
+
+  async onModuleDestroy() {
+    console.log('Module destroyed - disconnecting from database...');
+    await this.disconnect();
+  }
+}
+
+// 应用级钩子
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  
+  // 应用启动完成
+  app.enableShutdownHooks();
+  
+  await app.listen(3000);
+}
+```
+
+---
+
+## 12. 常见错误
+
+### 12.1 忘记导出提供者
 
 ```typescript
 // 错误：没有导出 UserService
@@ -745,7 +812,7 @@ export class UserModule {}
 export class UserModule {}
 ```
 
-### 11.2 循环依赖
+### 12.2 循环依赖
 
 ```typescript
 // 错误：循环依赖
@@ -765,7 +832,7 @@ export class BService {
 }
 ```
 
-### 11.3 忘记注册模块
+### 12.3 忘记注册模块
 
 ```typescript
 // 错误：没有在 AppModule 中注册 UserModule
@@ -783,7 +850,106 @@ export class AppModule {}
 
 ---
 
-## 12. 面试题
+## 13. 最佳实践
+
+### 13.1 模块划分原则
+
+| 原则 | 说明 |
+|------|------|
+| 按领域划分 | 每个模块对应一个业务领域（如用户、订单、支付） |
+| 单一职责 | 每个模块只负责一个功能领域 |
+| 模块间通过 exports 通信 | 避免跨模块直接引用内部实现 |
+| 共享模块抽取 | 多个模块共用的服务放到 `SharedModule` |
+
+### 13.2 请求作用域使用场景
+
+```typescript
+// ✅ 使用 REQUEST 作用域的场景：
+// - 需要存储请求级别的数据（如当前用户信息）
+// - 需要在多个服务间共享请求上下文
+// - 避免单例状态污染
+
+@Injectable({ scope: Scope.REQUEST })
+export class RequestContextService {
+  private userId: string;
+  
+  setUserId(userId: string) {
+    this.userId = userId;
+  }
+  
+  getUserId(): string {
+    return this.userId;
+  }
+}
+
+// ⚠️ 注意：REQUEST 作用域的服务无法被单例服务注入
+// 如果需要在单例服务中获取请求上下文，考虑使用 AsyncLocalStorage
+```
+
+### 13.3 全局配置管理
+
+```typescript
+// 使用 @nestjs/config 管理配置
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env.local', '.env'],
+      expandVariables: true
+    })
+  ]
+})
+export class AppModule {}
+
+// 在服务中使用
+@Injectable()
+export class AppService {
+  constructor(private configService: ConfigService) {}
+  
+  getPort(): number {
+    return this.configService.get<number>('PORT', 3000);
+  }
+  
+  getDatabaseUrl(): string {
+    return this.configService.get<string>('DATABASE_URL');
+  }
+}
+```
+
+### 13.4 生产项目结构
+
+```
+src/
+├── main.ts                          # 应用入口
+├── app.module.ts                    # 根模块
+├── common/                          # 公共模块
+│   ├── decorators/                  # 自定义装饰器
+│   ├── filters/                     # 全局过滤器
+│   ├── guards/                      # 全局守卫
+│   ├── interceptors/                # 全局拦截器
+│   ├── pipes/                       # 全局管道
+│   └── dto/                         # 通用 DTO
+├── config/                          # 配置
+│   ├── database.config.ts
+│   └── app.config.ts
+├── modules/                         # 业务模块
+│   ├── user/
+│   │   ├── user.module.ts
+│   │   ├── user.controller.ts
+│   │   ├── user.service.ts
+│   │   ├── user.entity.ts
+│   │   └── dto/
+│   ├── auth/
+│   └── order/
+└── shared/                          # 共享模块
+    └── shared.module.ts
+```
+
+---
+
+## 14. 面试题
 
 ### Q1: NestJS 的核心组件有哪些？
 

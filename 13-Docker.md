@@ -476,9 +476,187 @@ docker pull localhost:5000/my-app:latest
 
 ---
 
-## 9. 常见错误
+## 9. 最佳实践
 
-### 9.1 端口冲突
+### 9.1 Dockerfile 优化建议
+
+| 优化项 | 说明 |
+|--------|------|
+| **多阶段构建** | 使用多个 FROM 指令，最终阶段只包含运行所需文件 |
+| **镜像层缓存** | 变化少的指令（如 npm install）放在前面，利用缓存加速构建 |
+| **.dockerignore** | 排除 node_modules、.git、dist 等无关文件，减小构建上下文 |
+| **最小化基础镜像** | 使用 alpine 或 slim 版本，显著减小镜像体积 |
+
+```dockerfile
+# 优化后的 Dockerfile 示例
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+# 先复制依赖文件，利用缓存
+COPY package*.json ./
+RUN npm ci
+
+# 再复制源码
+COPY . .
+RUN npm run build
+
+# 生产阶段（仅包含运行时文件）
+FROM node:20-alpine
+WORKDIR /app
+
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
+RUN npm ci --only=production && npm cache clean --force
+
+USER node
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+```
+
+> 💡 **提示**：使用 `npm ci` 而非 `npm install`，可确保构建的可重复性，避免版本不一致问题。
+
+### 9.2 Node.js 容器化最佳实践
+
+| 实践项 | 说明 |
+|--------|------|
+| **生产 vs 开发镜像** | 生产镜像使用多阶段构建，开发镜像可包含源码和调试工具 |
+| **健康检查** | 添加 HEALTHCHECK 指令，便于容器编排平台监控和自动重启 |
+| **非 root 用户** | 使用 `USER node` 以非 root 身份运行应用，增强安全性 |
+
+```dockerfile
+# 生产镜像
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
+RUN npm ci --only=production
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
+
+USER node
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+
+# 开发镜像
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+EXPOSE 3000
+CMD ["nodemon", "src/index.js"]
+```
+
+### 9.3 Docker Compose 生产配置
+
+```yaml
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgres://postgres:password@db:5432/mydb
+    depends_on:
+      - db
+      - redis
+    networks:
+      - app-network
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+      # 重启策略
+      restart_policy:
+        condition: on-failure
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    # 日志配置
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+```
+
+### 9.4 镜像安全建议
+
+| 建议项 | 说明 |
+|--------|------|
+| **扫描工具** | 使用 Trivy、Clair 等工具扫描镜像中的已知漏洞 |
+| **基础镜像选择** | 使用官方维护的基础镜像，优先选择 alpine 版本 |
+| **最小暴露面** | 仅暴露必要端口，删除不必要的系统工具包 |
+
+```bash
+# 使用 Trivy 扫描镜像
+trivy image my-app:latest
+
+# 使用 Docker Scout 扫描
+docker scout cves my-app:latest
+
+# 使用 Slim 工具精简镜像（去除调试工具和不必要文件）
+docker slim my-app:latest
+```
+
+> ⚠️ **注意**：定期更新基础镜像以修复安全漏洞，建议每月至少更新一次。生产环境避免使用 `:latest` 标签。
+
+### 9.5 常见 Docker 坑
+
+| 问题 | 原因 | 解决方案 |
+|------|------|----------|
+| **挂载路径无效** | Windows 路径格式不兼容 | 使用正斜杠或 `//` 前缀，如 `//c/Users/...` |
+| **权限问题** | 容器内 root 用户写入的文件，宿主机普通用户无法删除 | 使用 `USER node` 非 root 运行，或设置 UID/GID 映射 |
+| **Windows 换行符** | Windows 下文件使用 CRLF，导致 shell 脚本无法执行 | 在 `.gitattributes` 中设置 `*.sh text eol=lf` |
+| **挂载目录为空** | 宿主目录为空时 Docker 不会自动创建 | 先在宿主创建目录，或使用命名卷 |
+| **npm install 失败** | 容器网络问题或 npm 缓存 | 使用 `npm ci`，配置 npm 镜像源 |
+
+```dockerfile
+# 解决 Windows 换行符问题
+FROM node:20-alpine
+WORKDIR /app
+
+# 在复制后统一换行符
+COPY . .
+RUN sed -i 's/\r$//' scripts/entrypoint.sh
+
+# 挂载路径示例
+# Linux/macOS:
+#   -v $(pwd)/data:/app/data
+# Windows PowerShell:
+#   -v ${PWD}/data:/app/data
+# Windows CMD:
+#   -v %cd%/data:/app/data
+```
+
+---
+
+## 10. 常见错误
+
+### 10.1 端口冲突
 
 ```bash
 # 错误：端口被占用
@@ -491,7 +669,7 @@ docker run -d -p 3001:3000 my-app:latest
 lsof -i :3000
 ```
 
-### 9.2 权限问题
+### 10.2 权限问题
 
 ```bash
 # 错误：权限不足
@@ -502,7 +680,7 @@ sudo usermod -aG docker $USER
 newgrp docker
 ```
 
-### 9.3 依赖安装失败
+### 10.3 依赖安装失败
 
 ```dockerfile
 # 错误：npm install 失败
@@ -514,7 +692,7 @@ RUN npm ci --only=production
 
 ---
 
-## 10. 面试题
+## 11. 面试题
 
 ### Q1: Docker 和虚拟机有什么区别？
 

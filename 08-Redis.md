@@ -758,9 +758,238 @@ redis-cli --cluster create 192.168.1.1:6379 192.168.1.2:6379 ...
 
 ---
 
-## 11. 常见错误
+## 11. 最佳实践
 
-### 11.1 缓存与数据库不一致
+### 11.1 缓存策略选择
+
+| 策略 | 描述 | 优点 | 缺点 | 适用场景 |
+|------|------|------|------|---------|
+| Cache Aside | 应用先查缓存，未命中再查数据库 | 实现简单，缓存与数据库分离 | 数据可能不一致 | 读多写少的场景 |
+| Write Through | 写操作同时写缓存和数据库 | 数据一致性高 | 写延迟增加 | 写操作重要的场景 |
+| Write Behind | 先写缓存，异步写数据库 | 写性能高 | 可能丢失数据 | 允许短暂不一致的场景 |
+| Read Through | 缓存层负责加载数据 | 应用无需关心缓存 | 增加缓存层复杂度 | 第三方缓存中间件 |
+
+**Cache Aside 模式实现：**
+
+```typescript
+async function getUserCacheAside(id: string) {
+  const cacheKey = `user:${id}`;
+
+  // 1. 先查缓存
+  const cached = await client.get(cacheKey);
+  if (cached) {
+    return JSON.parse(cached);
+  }
+
+  // 2. 缓存未命中，查数据库
+  const user = await database.getUser(id);
+
+  if (user) {
+    // 3. 写入缓存
+    await client.setEx(cacheKey, 3600, JSON.stringify(user));
+  }
+
+  return user;
+}
+```
+
+### 11.2 缓存穿透/击穿/雪崩解决方案汇总
+
+| 问题 | 原因 | 解决方案 | 实现复杂度 |
+|------|------|---------|-----------|
+| 缓存穿透 | 查询不存在的数据 | 缓存空值 + 布隆过滤器 | 低/高 |
+| 缓存击穿 | 热点数据过期 | 互斥锁 + 永不过期 | 中 |
+| 缓存雪崩 | 大量缓存同时过期 | 随机过期 + 多级缓存 + 熔断降级 | 中 |
+
+**综合解决方案示例：**
+
+```typescript
+async function robustGet(key: string, fetchFn: () => Promise<any>) {
+  // 1. 查缓存
+  const cached = await client.get(key);
+
+  if (cached !== null) {
+    if (cached === '::NULL::') return null;
+    return JSON.parse(cached);
+  }
+
+  // 2. 获取分布式锁（防止击穿）
+  const lockKey = `lock:${key}`;
+  const locked = await client.set(lockKey, '1', { NX: true, EX: 5 });
+
+  if (!locked) {
+    // 等待重试
+    await new Promise(r => setTimeout(r, 50));
+    return robustGet(key, fetchFn);
+  }
+
+  try {
+    // 3. 查数据源
+    const data = await fetchFn();
+
+    // 4. 写入缓存（随机过期防止雪崩）
+    const expireTime = 1800 + Math.floor(Math.random() * 1800);
+
+    if (data === null || data === undefined) {
+      await client.setEx(key, 60, '::NULL::');
+    } else {
+      await client.setEx(key, expireTime, JSON.stringify(data));
+    }
+
+    return data;
+  } finally {
+    await client.del(lockKey);
+  }
+}
+```
+
+### 11.3 Redis 持久化选择
+
+| 特性 | RDB | AOF |
+|------|-----|-----|
+| 工作方式 | 定时快照 | 追加写日志 |
+| 数据丢失 | 可能丢失数分钟数据 | 最多丢失 1 秒数据 |
+| 文件大小 | 小（压缩二进制） | 大（所有写命令） |
+| 恢复速度 | 快 | 慢 |
+| 性能影响 | 低 | 中 |
+| 数据安全 | 较差 | 较好 |
+| 适用场景 | 备份、冷恢复 | 数据安全要求高 |
+
+**推荐配置：**
+
+```bash
+# 混合持久化（Redis 4.0+ 推荐）
+# 结合 RDB 和 AOF 的优点
+appendonly yes
+appendfsync everysec          # 每秒同步（性能与安全平衡）
+aof-use-rdb-preamble yes      # AOF 重写时使用 RDB 格式
+
+# RDB 配置（可选额外配置）
+save 900 1                    # 15分钟内有1次修改则保存
+save 300 10                   # 5分钟内有10次修改则保存
+save 60 10000                 # 1分钟内有10000次修改则保存
+```
+
+> 💡 **提示**：生产环境建议开启混合持久化，兼顾数据安全和恢复速度。定期备份 RDB 文件到异地存储。
+
+### 11.4 分布式锁使用注意事项
+
+**原子性保证：**
+
+```typescript
+// ❌ 不推荐：非原子操作
+async function acquireLockBad(key: string) {
+  const exists = await client.exists(key);
+  if (!exists) {
+    await client.set(key, 'locked');
+  }
+}
+
+// ✅ 推荐：原子操作
+async function acquireLock(key: string, identifier: string, timeout: number) {
+  const result = await client.set(key, identifier, {
+    NX: true,
+    PX: timeout
+  });
+  return result === 'OK';
+}
+```
+
+**锁的续期机制：**
+
+```typescript
+const lockTimers = new Map<string, NodeJS.Timeout>();
+
+async function acquireLockWithRenewal(
+  key: string,
+  identifier: string,
+  timeout: number = 30000
+) {
+  const acquired = await acquireLock(key, identifier, timeout);
+  if (!acquired) return false;
+
+  // 启动续期定时器
+  const renewalInterval = timeout / 3;
+  const timer = setInterval(async () => {
+    const currentValue = await client.get(key);
+    if (currentValue === identifier) {
+      await client.pexpire(key, timeout);
+    } else {
+      clearInterval(timer);
+    }
+  }, renewalInterval);
+
+  lockTimers.set(key, timer);
+  return true;
+}
+
+// 释放锁时清除定时器
+async function releaseLock(key: string, identifier: string) {
+  const timer = lockTimers.get(key);
+  if (timer) {
+    clearInterval(timer);
+    lockTimers.delete(key);
+  }
+
+  // 使用 Lua 脚本保证原子性删除
+  const script = `
+    if redis.call('GET', KEYS[1]) == ARGV[1] then
+      return redis.call('DEL', KEYS[1])
+    end
+    return 0
+  `;
+  await client.eval(script, { keys: [key], args: [identifier] });
+}
+```
+
+**超时处理：**
+
+> ⚠️ **注意**：锁的超时时间应大于业务执行时间。建议实现看门狗机制自动续期，防止业务未完成锁就过期。
+
+### 11.5 内存管理建议
+
+**maxmemory 配置：**
+
+```bash
+# redis.conf
+maxmemory 2gb
+maxmemory-policy allkeys-lru
+```
+
+**淘汰策略选择：**
+
+| 策略 | 描述 | 适用场景 |
+|------|------|---------|
+| noeviction | 不淘汰，写入报错 | 不允许丢失数据的场景 |
+| allkeys-lru | 淘汰最近最少使用的 key | 通用缓存场景 |
+| allkeys-lfu | 淘汰最不经常使用的 key | 访问频率差异大 |
+| volatile-lru | 只淘汰设置了过期时间的 key | 混合持久化场景 |
+| volatile-lfu | 只淘汰设置了过期时间的 key | 需要保留重要数据 |
+| volatile-random | 随机淘汰带过期时间的 key | 简单场景 |
+| volatile-ttl | 淘汰剩余存活时间最短的 key | TTL 敏感数据 |
+
+**内存监控：**
+
+```typescript
+async function monitorMemory() {
+  const info = await client.info('memory');
+  const usedMemory = parseInt(info.match(/used_memory:(\d+)/)[1]);
+  const maxMemory = parseInt(info.match(/maxmemory:(\d+)/)[1]);
+  const usagePercent = (usedMemory / maxMemory) * 100;
+
+  if (usagePercent > 80) {
+    console.warn(`Redis memory usage: ${usagePercent.toFixed(2)}%`);
+  }
+}
+```
+
+> 💡 **提示**：建议设置 maxmemory 为物理内存的 50%-70%，预留足够内存给操作系统和其他进程。定期监控内存使用情况，及时调整策略。
+
+---
+
+## 12. 常见错误
+
+### 12.1 缓存与数据库不一致
 
 ```typescript
 // 错误：先更新数据库再删除缓存（可能导致不一致）
@@ -787,7 +1016,7 @@ async function updateUserDoubleDelete(user: User) {
 }
 ```
 
-### 11.2 内存溢出
+### 12.2 内存溢出
 
 ```typescript
 // 错误：无限增长的缓存
@@ -808,7 +1037,7 @@ async function cacheDataWithExpire(key: string, data: any, expireTime: number) {
 
 ---
 
-## 12. 面试题
+## 13. 面试题
 
 ### Q1: Redis 支持哪些数据结构？
 

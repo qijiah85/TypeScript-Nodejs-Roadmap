@@ -517,9 +517,324 @@ spec:
 
 ---
 
-## 9. 常见错误
+## 9. 最佳实践
 
-### 9.1 Pod 处于 Pending 状态
+### 9.1 Pod 设计原则
+
+| 原则 | 说明 |
+|------|------|
+| **单容器 vs 多容器** | 一个 Pod 通常包含一个主容器；多容器 Pod 适用于需要紧密协作的场景（如 sidecar 日志收集） |
+| **资源限制** | 必须设置 requests 和 limits，避免资源争抢和 "邻居干扰" |
+| **健康检查** | 配置 livenessProbe（存活探针）和 readinessProbe（就绪探针） |
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+spec:
+  containers:
+    - name: my-app
+      image: my-app:latest
+      ports:
+        - containerPort: 3000
+      resources:
+        requests:
+          cpu: '100m'
+          memory: '128Mi'
+        limits:
+          cpu: '500m'
+          memory: '512Mi'
+      # 存活探针：失败则重启容器
+      livenessProbe:
+        httpGet:
+          path: /health
+          port: 3000
+        initialDelaySeconds: 10
+        periodSeconds: 10
+        failureThreshold: 3
+      # 就绪探针：失败则从 Service 移除
+      readinessProbe:
+        httpGet:
+          path: /ready
+          port: 3000
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        failureThreshold: 3
+```
+
+> 💡 **提示**：`requests` 用于调度决策（决定 Pod 放到哪个节点），`limits` 用于限制资源使用上限。合理设置可避免 "邻居干扰" 问题。
+
+### 9.2 Deployment 策略
+
+| 策略 | 说明 | 适用场景 |
+|------|------|----------|
+| **滚动更新** | 逐个替换旧 Pod 为新 Pod，默认策略 | 无停机更新，大多数生产场景 |
+| **蓝绿部署** | 新版本（绿）就绪后切换全部流量 | 需要快速回滚、绝对零停机 |
+| **金丝雀发布** | 先发布少量实例，观察后逐步扩大范围 | 风险较高的新版本、A/B 测试 |
+
+```yaml
+# 滚动更新配置
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0    # 更新期间至少保持 0 个不可用
+      maxSurge: 1          # 最多额外创建 1 个 Pod
+  selector:
+    matchLabels:
+      app: my-app
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:v2
+          ports:
+            - containerPort: 3000
+
+# 蓝绿部署示例（通过 label 切换）
+# 蓝版本
+kubectl create deployment my-app-blue --image=my-app:v1
+kubectl expose deployment my-app-blue --port=80 --target-port=3000
+
+# 绿版本
+kubectl create deployment my-app-green --image=my-app:v2
+kubectl expose deployment my-app-green --port=80 --target-port=3000
+
+# 切换流量
+kubectl patch service my-app-service -p '{"spec":{"selector":{"version":"green"}}}'
+
+# 金丝雀发布（使用 Istio 或 Nginx Ingress 实现流量分割）
+```
+
+### 9.3 配置管理
+
+| 类型 | 用途 | 特点 |
+|------|------|------|
+| **ConfigMap** | 非敏感配置数据 | 明文存储，可随代码版本管理 |
+| **Secret** | 敏感数据（密码、Token、证书） | Base64 编码，建议配合外部密钥管理 |
+
+```yaml
+# ConfigMap 示例
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-app-config
+data:
+  NODE_ENV: production
+  PORT: '3000'
+  # 可挂载为配置文件
+  nginx.conf: |
+    server {
+      listen 3000;
+      location / {
+        proxy_pass http://backend;
+      }
+    }
+
+# Secret 示例
+apiVersion: v1
+kind: Secret
+metadata:
+  name: my-app-secret
+type: Opaque
+data:
+  # Base64 编码：echo -n "admin" | base64
+  username: YWRtaW4=
+  password: c2VjcmV0
+
+# 在 Pod 中使用
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+spec:
+  containers:
+    - name: my-app
+      image: my-app:latest
+      env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: my-app-config
+              key: NODE_ENV
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: my-app-secret
+              key: password
+      # 挂载配置文件
+      volumeMounts:
+        - name: config
+          mountPath: /etc/config
+  volumes:
+    - name: config
+      configMap:
+        name: my-app-config
+```
+
+> ⚠️ **注意**：Secret 仅做 Base64 编码，并非真正加密。生产环境应使用外部密钥管理服务（如 HashiCorp Vault、AWS Secrets Manager）。
+
+### 9.4 存储选择
+
+| 存储类型 | 特点 | 适用场景 |
+|----------|------|----------|
+| **EmptyDir** | 临时存储，Pod 删除即丢失 | 临时数据、缓存、容器间共享文件 |
+| **HostPath** | 宿主机路径挂载 | 单节点本地存储（不推荐生产环境） |
+| **PVC** | 持久化存储，与 Pod 生命周期无关 | 数据库、文件存储等需要持久化的场景 |
+| **StatefulSet** | 稳定网络标识和有序部署扩展 | 有状态应用（MySQL、MongoDB 集群） |
+
+```yaml
+# 使用 PVC 的无状态应用
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+spec:
+  containers:
+    - name: my-app
+      image: my-app:latest
+      volumeMounts:
+        - name: data
+          mountPath: /app/data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: my-pvc
+
+# StatefulSet 示例（适合有状态应用）
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: password
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+    - metadata:
+        name: mysql-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+```
+
+### 9.5 网络与安全
+
+```yaml
+# NetworkPolicy：限制 Pod 间通信
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - protocol: TCP
+          port: 3000
+
+# Ingress 配置
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-app-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+spec:
+  tls:
+    - hosts:
+        - my-app.example.com
+      secretName: my-app-tls
+  rules:
+    - host: my-app.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-service
+                port:
+                  number: 3000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-service
+                port:
+                  number: 80
+
+# RBAC 最小权限
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: read-pods
+subjects:
+  - kind: ServiceAccount
+    name: my-app-sa
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+```
+
+> 🔒 **最佳实践**：遵循最小权限原则，每个服务账号仅授予其所需的最少权限。使用命名空间隔离不同环境（开发、测试、生产）。
+
+---
+
+## 10. 常见错误
+
+### 10.1 Pod 处于 Pending 状态
 
 ```bash
 # 查看 Pod 详情
@@ -529,7 +844,7 @@ kubectl describe pod my-app
 # 解决方案：增加节点资源或调整资源请求
 ```
 
-### 9.2 Pod 处于 CrashLoopBackOff 状态
+### 10.2 Pod 处于 CrashLoopBackOff 状态
 
 ```bash
 # 查看 Pod 日志
@@ -539,7 +854,7 @@ kubectl logs my-app --previous
 # 解决方案：检查应用配置和依赖
 ```
 
-### 9.3 Service 无法访问
+### 10.3 Service 无法访问
 
 ```bash
 # 查看 Service 详情
@@ -554,7 +869,7 @@ kubectl get networkpolicies
 
 ---
 
-## 10. 面试题
+## 11. 面试题
 
 ### Q1: Kubernetes 的核心组件有哪些？
 

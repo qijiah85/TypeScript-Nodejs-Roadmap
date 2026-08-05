@@ -255,6 +255,31 @@ app.get('/api/users/:id', (req, res, next) => {
 });
 ```
 
+### 4.5 异步错误处理
+
+Express 5.x 开始原生支持异步错误，但在 Express 4.x 中需要手动处理：
+
+```typescript
+// Express 4.x：使用 asyncHandler 包装
+import asyncHandler from 'express-async-handler';
+
+app.get('/api/users/:id', asyncHandler(async (req, res) => {
+  const user = await userService.findById(req.params.id);
+  res.json(user);
+}));
+
+// 或使用高阶函数自动传递错误
+const asyncHandlerWrapper = (fn: express.RequestHandler) => 
+  (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+
+// Express 5.x：原生支持，async/await 异常自动传递给错误处理中间件
+// app.get('/api/users/:id', async (req, res) => { ... });
+```
+
+> **⚠️ 注意**：在 Express 4.x 中，如果在 async 路由处理器中抛出异常（如 `await` 的 Promise reject），Express 不会自动捕获。必须使用 `try/catch` 或 `asyncHandler` 包装器，否则会导致未处理的 Promise 拒绝。
+
 ---
 
 ## 5. 请求体解析
@@ -556,7 +581,85 @@ app.post('/api/users', (req, res) => {
 
 ---
 
-## 12. 面试题
+## 12. 最佳实践
+
+### 12.1 项目结构
+
+```
+src/
+├── app.ts                  # Express 应用入口
+├── server.ts               # HTTP 服务器启动
+├── routes/
+│   ├── index.ts            # 路由汇总
+│   ├── user.routes.ts
+│   └── auth.routes.ts
+├── middleware/
+│   ├── logger.ts
+│   ├── auth.ts
+│   └── error-handler.ts
+├── controllers/
+│   ├── user.controller.ts
+│   └── auth.controller.ts
+├── services/
+│   ├── user.service.ts
+│   └── auth.service.ts
+├── models/
+│   └── user.model.ts
+├── utils/
+│   └── app-error.ts
+└── config/
+    └── index.ts
+```
+
+### 12.2 中间件执行顺序
+
+```typescript
+// ✅ 推荐的中间件注册顺序
+const app = express();
+
+// 1. 安全相关（最先执行）
+app.use(helmet());
+app.use(cors());
+
+// 2. 日志记录
+app.use(logger);
+
+// 3. 解析请求体
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// 4. 限流
+app.use('/api/', apiLimiter);
+
+// 5. 路由
+app.use('/api/users', userRouter);
+app.use('/api/auth', authRouter);
+
+// 6. 404 处理
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+// 7. 错误处理（必须放在最后）
+app.use(errorHandler);
+```
+
+### 12.3 生产环境检查清单
+
+| 项目 | 说明 |
+|------|------|
+| `NODE_ENV` | 设置为 `production` |
+| 日志级别 | 生产环境使用 `warn`/`error`，避免敏感信息泄露 |
+| 错误堆栈 | 生产环境不返回 `err.stack` |
+| 请求体限制 | 设置合理的 `body-parser` 限制（如 10mb） |
+| 安全头 | 使用 Helmet 设置安全响应头 |
+| CORS | 配置具体的允许域名，而非 `*` |
+| 限流 | 对敏感接口（登录、注册）设置更严格的限流 |
+| 依赖 | 定期更新依赖，修复安全漏洞 |
+
+---
+
+## 13. 面试题
 
 ### Q1: Express 中间件的工作原理是什么？
 
