@@ -15,7 +15,7 @@ export class UsersService {
   private users: User[] = [
     { id: 1, name: '张三', age: 25 },
     { id: 2, name: '李四', age: 30 },
-    { id: 3, name: '王五', age: 35 }
+    { id: 3, name: '王五', age: 35 },
   ];
 
   findAll() {
@@ -23,7 +23,7 @@ export class UsersService {
   }
 
   findOne(id: number) {
-    const user = this.users.find(u => u.id === id);
+    const user = this.users.find((u) => u.id === id);
     if (!user) {
       throw new NotFoundException('用户不存在');
     }
@@ -34,14 +34,14 @@ export class UsersService {
     const newUser: User = {
       id: Date.now(),
       name: createUserDto.name,
-      age: createUserDto.age
+      age: createUserDto.age,
     };
     this.users.push(newUser);
     return newUser;
   }
 
   update(id: number, updateUserDto: UpdateUserDto) {
-    const index = this.users.findIndex(u => u.id === id);
+    const index = this.users.findIndex((u) => u.id === id);
     if (index === -1) {
       throw new NotFoundException('用户不存在');
     }
@@ -50,7 +50,7 @@ export class UsersService {
   }
 
   remove(id: number) {
-    const index = this.users.findIndex(u => u.id === id);
+    const index = this.users.findIndex((u) => u.id === id);
     if (index === -1) {
       throw new NotFoundException('用户不存在');
     }

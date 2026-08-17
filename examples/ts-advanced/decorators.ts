@@ -29,7 +29,7 @@ console.log('类装饰器示例:', greeter.greet());
 
 // 2. 类装饰器工厂
 function configurable(value: boolean) {
-  return function(constructor: Function) {
+  return function (constructor: Function) {
     constructor.prototype.configurable = value;
     console.log(`类装饰器工厂: configurable = ${value}`);
   };
@@ -46,7 +46,7 @@ console.log('configurable:', configClass.configurable);
 // 3. 属性装饰器
 function readonly(target: any, propertyKey: string): void {
   Object.defineProperty(target, propertyKey, {
-    writable: false
+    writable: false,
   });
   console.log(`属性装饰器: readonly ${propertyKey}`);
 }
@@ -82,7 +82,7 @@ function logProperty(target: any, propertyKey: string): void {
     get: getter,
     set: setter,
     enumerable: true,
-    configurable: true
+    configurable: true,
   });
 }
 
@@ -101,7 +101,11 @@ console.log('用户年龄:', user.age);
 
 // 5. 方法装饰器
 function enumerable(value: boolean) {
-  return function(target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+  return function (
+    target: any,
+    propertyKey: string,
+    descriptor: PropertyDescriptor,
+  ) {
     descriptor.enumerable = value;
     console.log(`方法装饰器: ${propertyKey} enumerable = ${value}`);
   };
@@ -123,10 +127,14 @@ const calculator = new Calculator();
 console.log('Calculator 可枚举属性:', Object.keys(calculator));
 
 // 6. 方法装饰器示例
-function timeLog(target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+function timeLog(
+  target: any,
+  propertyKey: string,
+  descriptor: PropertyDescriptor,
+) {
   const originalMethod = descriptor.value;
 
-  descriptor.value = function(...args: any[]) {
+  descriptor.value = function (...args: any[]) {
     console.log(`调用 ${propertyKey} 方法，参数: ${args}`);
     const start = Date.now();
     const result = originalMethod.apply(this, args);
@@ -141,7 +149,7 @@ function timeLog(target: any, propertyKey: string, descriptor: PropertyDescripto
 class DataProcessor {
   @timeLog
   process(data: string[]): string[] {
-    return data.map(item => item.toUpperCase());
+    return data.map((item) => item.toUpperCase());
   }
 }
 
@@ -150,8 +158,14 @@ const result = processor.process(['a', 'b', 'c']);
 console.log('处理结果:', result);
 
 // 7. 参数装饰器
-function required(target: any, propertyKey: string, parameterIndex: number): void {
-  console.log(`参数装饰器: ${propertyKey} 的第 ${parameterIndex} 个参数是必需的`);
+function required(
+  target: any,
+  propertyKey: string,
+  parameterIndex: number,
+): void {
+  console.log(
+    `参数装饰器: ${propertyKey} 的第 ${parameterIndex} 个参数是必需的`,
+  );
 }
 
 class Validator {
@@ -166,14 +180,22 @@ console.log('验证结果:', validator.validate('张三', 25));
 // 8. 装饰器组合
 function first() {
   console.log('first(): factory evaluated');
-  return function(target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+  return function (
+    target: any,
+    propertyKey: string,
+    descriptor: PropertyDescriptor,
+  ) {
     console.log('first(): called');
   };
 }
 
 function second() {
   console.log('second(): factory evaluated');
-  return function(target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+  return function (
+    target: any,
+    propertyKey: string,
+    descriptor: PropertyDescriptor,
+  ) {
     console.log('second(): called');
   };
 }
@@ -195,7 +217,7 @@ import 'reflect-metadata';
 const TYPE_KEY = Symbol('type');
 
 function type(type: Function) {
-  return function(target: any, propertyKey: string) {
+  return function (target: any, propertyKey: string) {
     Reflect.defineMetadata(TYPE_KEY, type, target, propertyKey);
   };
 }

@@ -1,6 +1,11 @@
 // Node.js Worker Threads 示例
 
-const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const {
+  Worker,
+  isMainThread,
+  parentPort,
+  workerData,
+} = require('worker_threads');
 
 // 主线程
 if (isMainThread) {
@@ -8,11 +13,11 @@ if (isMainThread) {
 
   // 创建工作线程
   const worker1 = new Worker(__filename, {
-    workerData: { id: 1, task: '计算斐波那契数列' }
+    workerData: { id: 1, task: '计算斐波那契数列' },
   });
 
   const worker2 = new Worker(__filename, {
-    workerData: { id: 2, task: '计算阶乘' }
+    workerData: { id: 2, task: '计算阶乘' },
   });
 
   // 监听工作线程消息
@@ -57,12 +62,20 @@ if (isMainThread) {
 
     if (msg.fibonacci) {
       const result = fibonacci(msg.fibonacci);
-      parentPort.postMessage({ task: workerData.task, input: msg.fibonacci, result });
+      parentPort.postMessage({
+        task: workerData.task,
+        input: msg.fibonacci,
+        result,
+      });
     }
 
     if (msg.factorial) {
       const result = factorial(msg.factorial);
-      parentPort.postMessage({ task: workerData.task, input: msg.factorial, result });
+      parentPort.postMessage({
+        task: workerData.task,
+        input: msg.factorial,
+        result,
+      });
     }
   });
 
@@ -89,11 +102,14 @@ function runThreadPool() {
   const pool = new ThreadPool({ max: 4 });
 
   for (let i = 0; i < 10; i++) {
-    pool.exec(__filename, { workerData: { id: i } }).then((result) => {
-      console.log('线程池结果:', result);
-    }).catch((err) => {
-      console.error('线程池错误:', err);
-    });
+    pool
+      .exec(__filename, { workerData: { id: i } })
+      .then((result) => {
+        console.log('线程池结果:', result);
+      })
+      .catch((err) => {
+        console.error('线程池错误:', err);
+      });
   }
 
   pool.destroy();

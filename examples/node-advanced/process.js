@@ -17,7 +17,9 @@ if (cluster.isPrimary) {
 
   // 监听工作进程退出事件
   cluster.on('exit', (worker, code, signal) => {
-    console.log(`工作进程 ${worker.process.pid} 退出，代码: ${code}, 信号: ${signal}`);
+    console.log(
+      `工作进程 ${worker.process.pid} 退出，代码: ${code}, 信号: ${signal}`,
+    );
     // 重新启动工作进程
     cluster.fork();
   });
@@ -33,7 +35,7 @@ if (cluster.isPrimary) {
   const server = http.createServer((req, res) => {
     res.writeHead(200);
     res.end(`Hello from 工作进程 ${process.pid}\n`);
-    
+
     // 向主进程发送消息
     process.send({ workerId: process.pid, requestUrl: req.url });
   });

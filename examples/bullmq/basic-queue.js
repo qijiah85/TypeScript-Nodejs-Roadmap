@@ -6,16 +6,16 @@ const { Queue, Worker, QueueEvents, Job } = require('bullmq');
 const queue = new Queue('example-queue', {
   connection: {
     host: 'localhost',
-    port: 6379
-  }
+    port: 6379,
+  },
 });
 
 // 创建队列事件监听器
 const queueEvents = new QueueEvents('example-queue', {
   connection: {
     host: 'localhost',
-    port: 6379
-  }
+    port: 6379,
+  },
 });
 
 // 监听队列事件
@@ -32,21 +32,28 @@ queueEvents.on('failed', (job) => {
 });
 
 // 创建 Worker
-const worker = new Worker('example-queue', async (job) => {
-  console.log(`处理任务: ${job.id}, 数据:`, job.data);
-  
-  // 模拟任务处理时间
-  await new Promise(resolve => setTimeout(resolve, 1000));
-  
-  // 返回结果
-  return { result: `任务 ${job.id} 处理完成`, processedAt: new Date().toISOString() };
-}, {
-  connection: {
-    host: 'localhost',
-    port: 6379
+const worker = new Worker(
+  'example-queue',
+  async (job) => {
+    console.log(`处理任务: ${job.id}, 数据:`, job.data);
+
+    // 模拟任务处理时间
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    // 返回结果
+    return {
+      result: `任务 ${job.id} 处理完成`,
+      processedAt: new Date().toISOString(),
+    };
   },
-  concurrency: 3 // 并发处理 3 个任务
-});
+  {
+    connection: {
+      host: 'localhost',
+      port: 6379,
+    },
+    concurrency: 3, // 并发处理 3 个任务
+  },
+);
 
 // Worker 事件
 worker.on('completed', (job, result) => {
@@ -64,26 +71,42 @@ async function addJobs() {
   console.log(`添加任务1: ${job1.id}`);
 
   // 2. 添加带优先级的任务
-  const job2 = await queue.add('task', { name: '任务2', priority: 2 }, { priority: 2 });
+  const job2 = await queue.add(
+    'task',
+    { name: '任务2', priority: 2 },
+    { priority: 2 },
+  );
   console.log(`添加任务2 (高优先级): ${job2.id}`);
 
   // 3. 添加延迟任务
-  const job3 = await queue.add('task', { name: '任务3 (延迟)' }, { delay: 3000 });
+  const job3 = await queue.add(
+    'task',
+    { name: '任务3 (延迟)' },
+    { delay: 3000 },
+  );
   console.log(`添加延迟任务3: ${job3.id}`);
 
   // 4. 添加重复任务
-  const job4 = await queue.add('task', { name: '任务4 (重复)' }, {
-    repeat: {
-      every: 2000, // 每 2 秒执行一次
-      limit: 3 // 最多执行 3 次
-    }
-  });
+  const job4 = await queue.add(
+    'task',
+    { name: '任务4 (重复)' },
+    {
+      repeat: {
+        every: 2000, // 每 2 秒执行一次
+        limit: 3, // 最多执行 3 次
+      },
+    },
+  );
   console.log(`添加重复任务4: ${job4.id}`);
 
   // 5. 添加带超时的任务
-  const job5 = await queue.add('task', { name: '任务5 (超时)' }, {
-    timeout: 500 // 500ms 超时
-  });
+  const job5 = await queue.add(
+    'task',
+    { name: '任务5 (超时)' },
+    {
+      timeout: 500, // 500ms 超时
+    },
+  );
   console.log(`添加超时任务5: ${job5.id}`);
 }
 
@@ -102,11 +125,11 @@ async function getJobStatus(jobId) {
 async function pauseAndResumeQueue() {
   console.log('\n暂停队列...');
   await queue.pause();
-  
+
   // 添加任务，任务将不会被处理
   await queue.add('task', { name: '暂停期间的任务' });
   console.log('添加了暂停期间的任务');
-  
+
   setTimeout(async () => {
     console.log('\n恢复队列...');
     await queue.resume();
@@ -116,20 +139,20 @@ async function pauseAndResumeQueue() {
 // 测试
 async function testQueue() {
   console.log('BullMQ 队列测试开始\n');
-  
+
   // 添加任务
   await addJobs();
-  
+
   // 获取任务状态
   setTimeout(async () => {
     await getJobStatus('1');
   }, 2000);
-  
+
   // 暂停和恢复队列
   setTimeout(async () => {
     await pauseAndResumeQueue();
   }, 5000);
-  
+
   // 停止 Worker
   setTimeout(async () => {
     console.log('\n停止 Worker...');

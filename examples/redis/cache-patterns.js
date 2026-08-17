@@ -4,21 +4,21 @@ const redis = require('redis');
 
 const client = redis.createClient({
   host: 'localhost',
-  port: 6379
+  port: 6379,
 });
 
 // 模拟数据库
 const database = {
   users: {
-    '1': { id: 1, name: '张三', age: 25 },
-    '2': { id: 2, name: '李四', age: 30 },
-    '3': { id: 3, name: '王五', age: 35 }
+    1: { id: 1, name: '张三', age: 25 },
+    2: { id: 2, name: '李四', age: 30 },
+    3: { id: 3, name: '王五', age: 35 },
   },
 
   getUser(id) {
     console.log(`从数据库查询用户 ${id}`);
     // 模拟数据库查询延迟
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       setTimeout(() => {
         resolve(this.users[id] || null);
       }, 1000);
@@ -32,29 +32,29 @@ const database = {
       return Promise.resolve(this.users[id]);
     }
     return Promise.resolve(null);
-  }
+  },
 };
 
 // 1. 缓存读取模式 (Cache-Aside)
 async function getUserWithCache(id) {
   const cacheKey = `user:${id}`;
-  
+
   // 先从缓存读取
   const cachedUser = await client.get(cacheKey);
   if (cachedUser) {
     console.log(`从缓存读取用户 ${id}`);
     return JSON.parse(cachedUser);
   }
-  
+
   // 缓存未命中，从数据库读取
   const user = await database.getUser(id);
-  
+
   if (user) {
     // 将数据写入缓存，设置过期时间
     await client.set(cacheKey, JSON.stringify(user), { EX: 3600 });
     console.log(`将用户 ${id} 写入缓存`);
   }
-  
+
   return user;
 }
 
@@ -62,28 +62,28 @@ async function getUserWithCache(id) {
 async function updateUserWithCache(id, data) {
   // 更新数据库
   const updatedUser = await database.updateUser(id, data);
-  
+
   if (updatedUser) {
     const cacheKey = `user:${id}`;
-    
+
     // 方案1: 删除缓存（推荐）
     await client.del(cacheKey);
     console.log(`删除用户 ${id} 的缓存`);
-    
+
     // 方案2: 更新缓存
     // await client.set(cacheKey, JSON.stringify(updatedUser), { EX: 3600 });
   }
-  
+
   return updatedUser;
 }
 
 // 3. 缓存穿透解决方案
 async function getUserPreventPenetration(id) {
   const cacheKey = `user:${id}`;
-  
+
   // 先从缓存读取
   const cachedUser = await client.get(cacheKey);
-  
+
   // 缓存命中
   if (cachedUser) {
     if (cachedUser === 'NULL') {
@@ -91,10 +91,10 @@ async function getUserPreventPenetration(id) {
     }
     return JSON.parse(cachedUser);
   }
-  
+
   // 缓存未命中，从数据库读取
   const user = await database.getUser(id);
-  
+
   if (user) {
     await client.set(cacheKey, JSON.stringify(user), { EX: 3600 });
   } else {
@@ -102,7 +102,7 @@ async function getUserPreventPenetration(id) {
     await client.set(cacheKey, 'NULL', { EX: 60 });
     console.log(`缓存空对象 user:${id}`);
   }
-  
+
   return user;
 }
 
@@ -110,25 +110,25 @@ async function getUserPreventPenetration(id) {
 async function getUserPreventBreakdown(id) {
   const cacheKey = `user:${id}`;
   const lockKey = `lock:user:${id}`;
-  
+
   // 先从缓存读取
   const cachedUser = await client.get(cacheKey);
   if (cachedUser) {
     return JSON.parse(cachedUser);
   }
-  
+
   // 获取分布式锁
   const lock = await client.set(lockKey, '1', { NX: true, EX: 5 });
-  
+
   if (lock) {
     try {
       // 获取锁成功，从数据库读取
       const user = await database.getUser(id);
-      
+
       if (user) {
         await client.set(cacheKey, JSON.stringify(user), { EX: 3600 });
       }
-      
+
       return user;
     } finally {
       // 释放锁
@@ -137,7 +137,7 @@ async function getUserPreventBreakdown(id) {
   } else {
     // 获取锁失败，等待后重试
     console.log('获取锁失败，等待重试');
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
     return getUserPreventBreakdown(id);
   }
 }
@@ -153,10 +153,10 @@ async function setCacheWithRandomTTL(key, value) {
 // 6. 热点数据永不过期 + 后台更新
 async function getHotData(id) {
   const cacheKey = `hot:user:${id}`;
-  
+
   // 热点数据永不过期
   let cachedUser = await client.get(cacheKey);
-  
+
   if (!cachedUser) {
     // 首次加载
     const user = await database.getUser(id);
@@ -165,12 +165,12 @@ async function getHotData(id) {
     }
     return user;
   }
-  
+
   // 后台异步更新
   const needUpdate = await client.get(`${cacheKey}:need_update`);
   if (!needUpdate) {
     await client.set(`${cacheKey}:need_update`, '1', { EX: 60 }); // 每分钟更新一次
-    
+
     // 后台异步更新数据
     setTimeout(async () => {
       const user = await database.getUser(id);
@@ -180,7 +180,7 @@ async function getHotData(id) {
       }
     }, 0);
   }
-  
+
   return JSON.parse(cachedUser);
 }
 

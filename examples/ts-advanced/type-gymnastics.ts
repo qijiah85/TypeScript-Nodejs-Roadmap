@@ -23,7 +23,7 @@ type MyReadonly<T> = {
 const readonlyUser: MyReadonly<User> = {
   name: '李四',
   age: 25,
-  email: 'lisi@example.com'
+  email: 'lisi@example.com',
 };
 
 // readonlyUser.name = '王五'; // 错误
@@ -58,7 +58,11 @@ type Extracted = MyExtract<'a' | 'b' | 'c', 'a' | 'b'>; // 'a' | 'b'
 console.log('MyExtract:', Extracted);
 
 // 7. 实现 ReturnType<T>
-type MyReturnType<T extends (...args: any[]) => any> = T extends (...args: any[]) => infer R ? R : never;
+type MyReturnType<T extends (...args: any[]) => any> = T extends (
+  ...args: any[]
+) => infer R
+  ? R
+  : never;
 
 function getUser() {
   return { name: '张三', age: 25 };
@@ -69,7 +73,11 @@ const userReturn: UserReturn = { name: '李四', age: 30 };
 console.log('MyReturnType:', userReturn);
 
 // 8. 实现 Parameters<T>
-type MyParameters<T extends (...args: any[]) => any> = T extends (...args: infer P) => any ? P : never;
+type MyParameters<T extends (...args: any[]) => any> = T extends (
+  ...args: infer P
+) => any
+  ? P
+  : never;
 
 function greet(name: string, age: number): string {
   return `Hello, ${name}, age ${age}`;
@@ -113,9 +121,9 @@ const deepObj = {
   b: {
     c: 2,
     d: {
-      e: 3
-    }
-  }
+      e: 3,
+    },
+  },
 };
 
 type DeepReadonlyObj = MyDeepReadonly<typeof deepObj>;
@@ -128,7 +136,10 @@ type NotFlattened = MyFlatten<string>; // string
 console.log('MyFlatten:', Flattened);
 
 // 14. 实现 IsEqual<T, U>
-type IsEqual<T, U> = (<G>() => G extends T ? 1 : 2) extends (<G>() => G extends U ? 1 : 2) ? true : false;
+type IsEqual<T, U> =
+  (<G>() => G extends T ? 1 : 2) extends <G>() => G extends U ? 1 : 2
+    ? true
+    : false;
 
 type Equal1 = IsEqual<{ name: string }, { name: string }>; // true
 type Equal2 = IsEqual<{ name: string }, { name: number }>; // false
@@ -136,7 +147,13 @@ console.log('IsEqual1:', Equal1);
 console.log('IsEqual2:', Equal2);
 
 // 15. 实现 Get<T, K>
-type Get<T, K> = K extends keyof T ? T[K] : K extends `${infer First}.${infer Rest}` ? First extends keyof T ? Get<T[First], Rest> : never : never;
+type Get<T, K> = K extends keyof T
+  ? T[K]
+  : K extends `${infer First}.${infer Rest}`
+    ? First extends keyof T
+      ? Get<T[First], Rest>
+      : never
+    : never;
 
 interface Nested {
   user: {
@@ -161,7 +178,9 @@ type Trimmed = Trim<'  Hello World  '>; // 'Hello World'
 console.log('Trim:', Trimmed);
 
 // 17. 实现 Capitalize<T>
-type Capitalize<T extends string> = T extends `${infer First}${infer Rest}` ? `${Uppercase<First>}${Rest}` : T;
+type Capitalize<T extends string> = T extends `${infer First}${infer Rest}`
+  ? `${Uppercase<First>}${Rest}`
+  : T;
 
 type Capitalized = Capitalize<'hello'>; // 'Hello'
 console.log('Capitalize:', Capitalized);
@@ -179,13 +198,22 @@ type Pushed = Push<[1, 2, 3], 4>; // [1, 2, 3, 4]
 console.log('Push:', Pushed);
 
 // 20. 实现 Reverse<T>
-type Reverse<T extends any[], Acc extends any[] = []> = T extends [infer First, ...infer Rest] ? Reverse<Rest, [First, ...Acc]> : Acc;
+type Reverse<T extends any[], Acc extends any[] = []> = T extends [
+  infer First,
+  ...infer Rest,
+]
+  ? Reverse<Rest, [First, ...Acc]>
+  : Acc;
 
 type Reversed = Reverse<[1, 2, 3, 4]>; // [4, 3, 2, 1]
 console.log('Reverse:', Reversed);
 
 // 21. 实现 Includes<T, U>
-type Includes<T extends any[], U> = T extends [infer First, ...infer Rest] ? IsEqual<First, U> extends true ? true : Includes<Rest, U> : false;
+type Includes<T extends any[], U> = T extends [infer First, ...infer Rest]
+  ? IsEqual<First, U> extends true
+    ? true
+    : Includes<Rest, U>
+  : false;
 
 type Included1 = Includes<[1, 2, 3], 2>; // true
 type Included2 = Includes<[1, 2, 3], 4>; // false
@@ -199,19 +227,32 @@ type Concatenated = Concat<[1, 2], [3, 4]>; // [1, 2, 3, 4]
 console.log('Concat:', Concatenated);
 
 // 23. 实现 Unique<T>
-type Unique<T extends any[], Acc extends any[] = []> = T extends [infer First, ...infer Rest] ? Includes<Acc, First> extends true ? Unique<Rest, Acc> : Unique<Rest, [...Acc, First]> : Acc;
+type Unique<T extends any[], Acc extends any[] = []> = T extends [
+  infer First,
+  ...infer Rest,
+]
+  ? Includes<Acc, First> extends true
+    ? Unique<Rest, Acc>
+    : Unique<Rest, [...Acc, First]>
+  : Acc;
 
 type Uniqued = Unique<[1, 2, 2, 3, 3, 3]>; // [1, 2, 3]
 console.log('Unique:', Uniqued);
 
 // 24. 实现 Filter<T, U>
-type Filter<T extends any[], U> = T extends [infer First, ...infer Rest] ? First extends U ? [First, ...Filter<Rest, U>] : Filter<Rest, U> : [];
+type Filter<T extends any[], U> = T extends [infer First, ...infer Rest]
+  ? First extends U
+    ? [First, ...Filter<Rest, U>]
+    : Filter<Rest, U>
+  : [];
 
 type Filtered = Filter<[1, 'a', 2, 'b', 3], number>; // [1, 2, 3]
 console.log('Filter:', Filtered);
 
 // 25. 实现 StringToUnion<T>
-type StringToUnion<T extends string> = T extends `${infer First}${infer Rest}` ? First | StringToUnion<Rest> : never;
+type StringToUnion<T extends string> = T extends `${infer First}${infer Rest}`
+  ? First | StringToUnion<Rest>
+  : never;
 
 type StringUnion = StringToUnion<'abc'>; // 'a' | 'b' | 'c'
 console.log('StringToUnion:', StringUnion);
@@ -227,8 +268,8 @@ type DeepMerge<T, U> = {
         : U[P]
       : T[P]
     : P extends keyof U
-    ? U[P]
-    : never;
+      ? U[P]
+      : never;
 };
 
 interface Obj1 {
@@ -246,7 +287,9 @@ const merged: Merged = { a: 1, b: { c: 'hello', d: true }, e: 'world' };
 console.log('DeepMerge:', merged);
 
 // 27. 实现 ParseInt<T>
-type ParseInt<T extends string> = T extends `${infer N extends number}` ? N : never;
+type ParseInt<T extends string> = T extends `${infer N extends number}`
+  ? N
+  : never;
 
 type ParsedInt = ParseInt<'123'>; // 123
 console.log('ParseInt:', ParsedInt);
@@ -258,13 +301,20 @@ type Stringified = ToString<123>; // '123'
 console.log('ToString:', Stringified);
 
 // 29. 实现 Add<T, U>
-type Add<T extends number, U extends number> = [...Array<T>, ...Array<U>]['length'];
+type Add<T extends number, U extends number> = [
+  ...Array<T>,
+  ...Array<U>,
+]['length'];
 
 type Sum = Add<2, 3>; // 5
 console.log('Add:', Sum);
 
 // 30. 实现 Subtract<T, U>
-type Subtract<T extends number, U extends number> = T extends U ? 0 : [...Array<U>, infer _Rest extends any[]]['length'] extends T ? 0 : Add<1, Subtract<T, Add<U, 1>>>;
+type Subtract<T extends number, U extends number> = T extends U
+  ? 0
+  : [...Array<U>, infer _Rest extends any[]]['length'] extends T
+    ? 0
+    : Add<1, Subtract<T, Add<U, 1>>>;
 
 // 这是一个简化版本，完整实现需要更复杂的递归
 console.log('类型体操练习完成!');

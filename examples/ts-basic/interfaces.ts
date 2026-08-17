@@ -12,7 +12,7 @@ function greet(person: Person): void {
 
 const person: Person = {
   name: '张三',
-  age: 25
+  age: 25,
 };
 
 greet(person);
@@ -52,7 +52,7 @@ interface Dog extends Animal {
 
 const dog: Dog = {
   name: '旺财',
-  breed: '金毛'
+  breed: '金毛',
 };
 
 console.log('狗:', dog);
@@ -76,7 +76,7 @@ interface Dictionary {
 const dict: Dictionary = {
   name: '张三',
   age: '25',
-  city: '北京'
+  city: '北京',
 };
 
 console.log('字典:', dict);

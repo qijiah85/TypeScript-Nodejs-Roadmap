@@ -8,7 +8,7 @@ function add(a: number, b: number): number {
 console.log('加法:', add(2, 3));
 
 // 2. 函数表达式
-const multiply = function(a: number, b: number): number {
+const multiply = function (a: number, b: number): number {
   return a * b;
 };
 
@@ -70,7 +70,10 @@ console.log(format(42));
 console.log(format(true));
 
 // 8. 回调函数
-function processData(data: string[], callback: (item: string) => string): string[] {
+function processData(
+  data: string[],
+  callback: (item: string) => string,
+): string[] {
   return data.map(callback);
 }
 
@@ -85,7 +88,7 @@ const subtract: Operation = (a, b) => a - b;
 console.log('减法:', subtract(5, 3));
 
 // 10. 立即执行函数
-const result = (function(a: number, b: number): number {
+const result = (function (a: number, b: number): number {
   return a * b;
 })(3, 4);
 

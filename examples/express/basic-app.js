@@ -25,7 +25,7 @@ app.get('/', (req, res) => {
 const users = [
   { id: 1, name: '张三', age: 25 },
   { id: 2, name: '李四', age: 30 },
-  { id: 3, name: '王五', age: 35 }
+  { id: 3, name: '王五', age: 35 },
 ];
 
 app.get('/api/users', (req, res) => {
@@ -34,7 +34,7 @@ app.get('/api/users', (req, res) => {
 
 // 路由: 获取单个用户
 app.get('/api/users/:id', (req, res) => {
-  const user = users.find(u => u.id === parseInt(req.params.id));
+  const user = users.find((u) => u.id === parseInt(req.params.id));
   if (user) {
     res.json(user);
   } else {
@@ -47,7 +47,7 @@ app.post('/api/users', (req, res) => {
   const newUser = {
     id: Date.now(),
     name: req.body.name,
-    age: req.body.age
+    age: req.body.age,
   };
   users.push(newUser);
   res.status(201).json(newUser);
@@ -55,7 +55,7 @@ app.post('/api/users', (req, res) => {
 
 // 路由: 更新用户
 app.put('/api/users/:id', (req, res) => {
-  const index = users.findIndex(u => u.id === parseInt(req.params.id));
+  const index = users.findIndex((u) => u.id === parseInt(req.params.id));
   if (index !== -1) {
     users[index] = { ...users[index], ...req.body };
     res.json(users[index]);
@@ -66,7 +66,7 @@ app.put('/api/users/:id', (req, res) => {
 
 // 路由: 删除用户
 app.delete('/api/users/:id', (req, res) => {
-  const index = users.findIndex(u => u.id === parseInt(req.params.id));
+  const index = users.findIndex((u) => u.id === parseInt(req.params.id));
   if (index !== -1) {
     const deletedUser = users.splice(index, 1)[0];
     res.json(deletedUser);

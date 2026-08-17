@@ -5,16 +5,19 @@ const redis = require('redis');
 // 创建 Redis 客户端
 const client = redis.createClient({
   host: 'localhost',
-  port: 6379
+  port: 6379,
 });
 
 // 连接 Redis
-client.connect().then(() => {
-  console.log('Redis 连接成功');
-  runOperations();
-}).catch(err => {
-  console.error('Redis 连接失败:', err);
-});
+client
+  .connect()
+  .then(() => {
+    console.log('Redis 连接成功');
+    runOperations();
+  })
+  .catch((err) => {
+    console.error('Redis 连接失败:', err);
+  });
 
 async function runOperations() {
   try {
@@ -36,7 +39,7 @@ async function runOperations() {
     await client.hSet('user:1', {
       name: '张三',
       age: 25,
-      email: 'zhangsan@example.com'
+      email: 'zhangsan@example.com',
     });
 
     const user = await client.hGetAll('user:1');
@@ -72,7 +75,9 @@ async function runOperations() {
     await client.zAdd('scores', { score: 88, value: '李四' });
     await client.zAdd('scores', { score: 92, value: '王五' });
 
-    const sortedScores = await client.zRange('scores', 0, -1, { WITHSCORES: true });
+    const sortedScores = await client.zRange('scores', 0, -1, {
+      WITHSCORES: true,
+    });
     console.log('ZSet - sortedScores:', sortedScores);
 
     const rank = await client.zRank('scores', '张三');
@@ -88,7 +93,7 @@ async function runOperations() {
     // 7. 发布/订阅
     const subscriber = redis.createClient({
       host: 'localhost',
-      port: 6379
+      port: 6379,
     });
 
     subscriber.connect().then(async () => {
@@ -115,7 +120,7 @@ async function runOperations() {
     await client.mSet([
       ['key3', 'value3'],
       ['key4', 'value4'],
-      ['key5', 'value5']
+      ['key5', 'value5'],
     ]);
     const values = await client.mGet(['key3', 'key4', 'key5']);
     console.log('MGet - values:', values);

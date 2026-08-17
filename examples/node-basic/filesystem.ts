@@ -101,7 +101,9 @@ readStream.on('error', (err) => {
 });
 
 // 10. 文件流写入
-const writeStream = fs.createWriteStream(path.join(__dirname, 'stream-example.txt'));
+const writeStream = fs.createWriteStream(
+  path.join(__dirname, 'stream-example.txt'),
+);
 writeStream.write('第一行\n');
 writeStream.write('第二行\n');
 writeStream.write('第三行\n');

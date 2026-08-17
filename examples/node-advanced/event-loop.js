@@ -25,16 +25,16 @@ process.nextTick(() => {
 // 6. 另一个 setTimeout
 setTimeout(() => {
   console.log('6. 第二个 setTimeout');
-  
+
   // 在 setTimeout 内部
   Promise.resolve().then(() => {
     console.log('7. setTimeout 内的 Promise (微任务)');
   });
-  
+
   process.nextTick(() => {
     console.log('8. setTimeout 内的 nextTick (微任务)');
   });
-  
+
   setImmediate(() => {
     console.log('9. setTimeout 内的 setImmediate');
   });

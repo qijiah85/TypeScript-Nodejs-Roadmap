@@ -6,7 +6,9 @@ let age: number = 25;
 let isStudent: boolean = true;
 let score: number = 95.5;
 
-console.log(`姓名: ${name}, 年龄: ${age}, 是否学生: ${isStudent}, 分数: ${score}`);
+console.log(
+  `姓名: ${name}, 年龄: ${age}, 是否学生: ${isStudent}, 分数: ${score}`,
+);
 
 // 2. 数组类型
 let numbers: number[] = [1, 2, 3, 4, 5];
@@ -23,7 +25,7 @@ console.log('元组:', user);
 enum Color {
   Red,
   Green,
-  Blue
+  Blue,
 }
 
 let color: Color = Color.Green;

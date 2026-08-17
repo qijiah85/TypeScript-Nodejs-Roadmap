@@ -34,7 +34,7 @@ const numberContainer: Container<number> = {
   value: 42,
   getValue() {
     return this.value;
-  }
+  },
 };
 
 console.log('容器值:', numberContainer.getValue());
@@ -91,7 +91,7 @@ function getProperty<T, K extends keyof T>(obj: T, key: K): T[K] {
 const user = {
   name: '张三',
   age: 25,
-  city: '北京'
+  city: '北京',
 };
 
 console.log('姓名:', getProperty(user, 'name'));

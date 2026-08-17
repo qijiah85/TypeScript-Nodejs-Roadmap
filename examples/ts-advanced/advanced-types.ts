@@ -23,7 +23,7 @@ type Person = Name & Age;
 
 const person: Person = {
   name: '张三',
-  age: 25
+  age: 25,
 };
 
 console.log('交叉类型:', person);
@@ -89,7 +89,7 @@ console.log('获取属性:', getProperty(user, 'name'));
 // 8. typeof 操作符
 const colors = ['red', 'green', 'blue'];
 type ColorArray = typeof colors; // string[]
-type Color = typeof colors[number]; // string
+type Color = (typeof colors)[number]; // string
 
 const color: Color = 'yellow';
 console.log('颜色:', color);
@@ -105,30 +105,23 @@ console.log('事件名称:', clickEvent);
 
 // 10. 递归类型
 type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 const json: JsonValue = {
   name: '张三',
   age: 25,
   address: {
     city: '北京',
-    street: '中关村'
+    street: '中关村',
   },
-  tags: ['程序员', 'TypeScript']
+  tags: ['程序员', 'TypeScript'],
 };
 
 console.log('JSON值:', json);
 
 // 11. 类型体操练习
 type DeepReadonly<T> = {
-  readonly [P in keyof T]: T[P] extends object
-    ? DeepReadonly<T[P]>
-    : T[P];
+  readonly [P in keyof T]: T[P] extends object ? DeepReadonly<T[P]> : T[P];
 };
 
 const deepObj = {
@@ -136,9 +129,9 @@ const deepObj = {
   b: {
     c: 2,
     d: {
-      e: 3
-    }
-  }
+      e: 3,
+    },
+  },
 };
 
 type DeepReadonlyObj = DeepReadonly<typeof deepObj>;

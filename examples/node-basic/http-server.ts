@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
     const users = [
       { id: 1, name: '张三', age: 25 },
       { id: 2, name: '李四', age: 30 },
-      { id: 3, name: '王五', age: 35 }
+      { id: 3, name: '王五', age: 35 },
     ];
     res.statusCode = 200;
     res.end(JSON.stringify(users));

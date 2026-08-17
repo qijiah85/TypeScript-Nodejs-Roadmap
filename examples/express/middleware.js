@@ -10,19 +10,19 @@ app.use(express.json());
 app.use((req, res, next) => {
   const start = Date.now();
   const { method, url } = req;
-  
+
   res.on('finish', () => {
     const duration = Date.now() - start;
     console.log(`${method} ${url} ${res.statusCode} ${duration}ms`);
   });
-  
+
   next();
 });
 
 // 3. 自定义中间件: 身份验证
 const authenticate = (req, res, next) => {
   const token = req.headers.authorization;
-  
+
   if (token && token === 'Bearer secret-token') {
     req.user = { id: 1, name: '张三' };
     next();
