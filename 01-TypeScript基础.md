@@ -49,6 +49,41 @@ const bigNumber: bigint = 100n;
 const uniqueId: symbol = Symbol('id');
 ```
 
+### 1.1.1 原始类型 vs 包装对象类型
+
+TypeScript 中存在两套看起来相似但本质不同的类型：**小写原始类型** 和 **大写包装对象类型**。
+
+```typescript
+// ✅ 推荐：使用小写原始类型
+const name: string = 'Alice';
+const age: number = 25;
+const isActive: boolean = true;
+
+// ❌ 不推荐：使用大写包装对象类型
+const name2: String = 'Alice';
+const age2: Number = 25;
+const isActive2: Boolean = true;
+```
+
+两者的核心区别：
+
+|                 | 原始类型（小写）                      | 包装对象类型（大写） |
+| --------------- | ------------------------------------- | -------------------- |
+| 类型含义        | 原始值                                | 包装对象             |
+| `typeof` 结果   | `"string"` / `"number"` / `"boolean"` | `"object"`           |
+| 存储方式        | 直接存值                              | 存对象引用           |
+| 内存效率        | 更高                                  | 更低                 |
+| TypeScript 推荐 | ✅ 始终使用                           | ❌ 避免使用          |
+
+TypeScript 允许将原始类型赋值给包装类型（如 `String = 'hello'`），因为包装类型是原始类型的**超类型**。但反向赋值不允许：
+
+```typescript
+let s: String = 'hello'; // ✅ 允许（原始类型 → 包装类型）
+let s2: string = new String('hello'); // ❌ 报错（包装类型 → 原始类型）
+```
+
+> **⚠️ 注意**：在实际开发中**永远使用小写的原始类型** `string`、`number`、`boolean`。使用大写的 `String`、`Number`、`Boolean` 会导致 `typeof` 检测返回 `"object"`、`JSON.stringify` 行为异常等问题。TypeScript 社区统一约定使用小写原始类型。
+
 ### 1.2 数组类型
 
 ```typescript
@@ -61,7 +96,10 @@ const numbers2: Array<number> = [1, 2, 3];
 const strings2: Array<string> = ['a', 'b', 'c'];
 
 // 多维数组
-const matrix: number[][] = [[1, 2], [3, 4]];
+const matrix: number[][] = [
+  [1, 2],
+  [3, 4],
+];
 ```
 
 ### 1.3 元组类型
@@ -83,9 +121,9 @@ const [name, age, isActive] = user;
 ```typescript
 // 数字枚举
 enum Color {
-  Red,    // 0
-  Green,  // 1
-  Blue    // 2
+  Red, // 0
+  Green, // 1
+  Blue, // 2
 }
 
 const color: Color = Color.Green;
@@ -100,7 +138,7 @@ enum Direction {
   Up = 'UP',
   Down = 'DOWN',
   Left = 'LEFT',
-  Right = 'RIGHT'
+  Right = 'RIGHT',
 }
 
 const dir: Direction = Direction.Up;
@@ -109,7 +147,7 @@ console.log(dir); // 'UP'
 // 常量枚举（编译时会被内联，不生成额外代码）
 const enum Status {
   Active = 1,
-  Inactive = 0
+  Inactive = 0,
 }
 
 const status: Status = Status.Active;
@@ -171,7 +209,7 @@ const flag: Truthy = true;
 // 对象字面量类型（配合 as const 使用效果更佳）
 const config = {
   env: 'production',
-  port: 3000
+  port: 3000,
 } as const;
 // config 的类型为 { readonly env: 'production'; readonly port: 3000 }
 ```
@@ -193,7 +231,7 @@ interface User {
 const user: User = {
   id: 1,
   name: 'Alice',
-  email: 'alice@example.com'
+  email: 'alice@example.com',
   // age 是可选的，可以不提供
 };
 ```
@@ -227,7 +265,7 @@ const employee: Employee = {
   id: 1,
   name: 'Alice',
   age: 25,
-  department: 'Engineering'
+  department: 'Engineering',
 };
 ```
 
@@ -255,7 +293,7 @@ interface Dictionary {
 const dict: Dictionary = {
   a: 1,
   b: 2,
-  c: 3
+  c: 3,
 };
 
 console.log(dict['a']); // 1
@@ -294,8 +332,8 @@ console.log(person.greet()); // 'Hello, my name is Alice'
 
 ```typescript
 class Person {
-  public name: string;    // 公共（默认）
-  private age: number;    // 私有
+  public name: string; // 公共（默认）
+  private age: number; // 私有
   protected email: string; // 受保护
 
   constructor(name: string, age: number, email: string) {
@@ -311,7 +349,7 @@ class Person {
 
 const person = new Person('Alice', 25, 'alice@example.com');
 console.log(person.name); // OK
-console.log(person.age);  // 错误：age 是私有属性
+console.log(person.age); // 错误：age 是私有属性
 console.log(person.getAge()); // OK
 ```
 
@@ -394,7 +432,7 @@ console.log(add(1, 2)); // 3
 ### 4.2 函数表达式
 
 ```typescript
-const subtract = function(a: number, b: number): number {
+const subtract = function (a: number, b: number): number {
   return a - b;
 };
 
@@ -506,7 +544,7 @@ const numberContainer: Container<number> = {
   value: 42,
   getValue() {
     return this.value;
-  }
+  },
 };
 
 console.log(numberContainer.getValue()); // 42
@@ -578,7 +616,7 @@ function add(a: number, b: number) {
 // 对象类型推断
 const user = {
   name: 'Alice',
-  age: 25
+  age: 25,
 };
 // user 被推断为 { name: string; age: number }
 ```
@@ -638,7 +676,7 @@ const status = 'active' as const; // 类型为 'active' 而非 string
 
 const response = {
   code: 200,
-  message: 'OK'
+  message: 'OK',
 } as const;
 // 类型为 { readonly code: 200; readonly message: 'OK' }
 
@@ -755,7 +793,7 @@ type Person = Name & Age;
 
 const person: Person = {
   name: 'Alice',
-  age: 25
+  age: 25,
 };
 ```
 
@@ -799,16 +837,16 @@ const result = value ?? 'default'; // 'default'
 
 // 与 || 的区别：|| 会对所有 falsy 值（0、''、false、null、undefined）生效
 const count: number = 0;
-console.log(count || 10);  // 10（0 是 falsy）
-console.log(count ?? 10);  // 0（0 不是 null/undefined）
+console.log(count || 10); // 10（0 是 falsy）
+console.log(count ?? 10); // 0（0 不是 null/undefined）
 
 // 常见组合用法
 const config = {
   timeout: 0,
-  retries: undefined
+  retries: undefined,
 };
-const timeout = config.timeout ?? 3000;   // 0
-const retries = config.retries ?? 3;      // 3
+const timeout = config.timeout ?? 3000; // 0
+const retries = config.retries ?? 3; // 3
 ```
 
 ---
@@ -925,7 +963,7 @@ console.log(greet('Alice')); // 'Hello, Alice!'
 // 错误：缺少类型声明
 const user = {
   name: 'Alice',
-  age: 25
+  age: 25,
 };
 
 // 正确：明确类型
@@ -936,7 +974,7 @@ interface User {
 
 const user: User = {
   name: 'Alice',
-  age: 25
+  age: 25,
 };
 ```
 
@@ -971,13 +1009,13 @@ const value: string = 'hello';
 
 ### 13.1 类型声明原则
 
-| 场景 | 推荐做法 | 示例 |
-|------|----------|------|
-| 对象结构 | 优先使用 `interface` | `interface User { ... }` |
-| 联合/交叉类型 | 使用 `type` | `type ID = string \| number` |
-| 函数参数/返回值 | 显式声明类型 | `function add(a: number, b: number): number` |
-| 变量 | 依赖类型推断 | `const name = 'Alice'` 而非 `const name: string = 'Alice'` |
-| 第三方数据 | 使用 `unknown` + 类型守卫 | 避免使用 `any` |
+| 场景            | 推荐做法                  | 示例                                                       |
+| --------------- | ------------------------- | ---------------------------------------------------------- |
+| 对象结构        | 优先使用 `interface`      | `interface User { ... }`                                   |
+| 联合/交叉类型   | 使用 `type`               | `type ID = string \| number`                               |
+| 函数参数/返回值 | 显式声明类型              | `function add(a: number, b: number): number`               |
+| 变量            | 依赖类型推断              | `const name = 'Alice'` 而非 `const name: string = 'Alice'` |
+| 第三方数据      | 使用 `unknown` + 类型守卫 | 避免使用 `any`                                             |
 
 ### 13.2 避免的陷阱
 
@@ -1027,6 +1065,7 @@ if (typeof value === 'number') {
 ### Q2: interface 和 type 有什么区别？
 
 **A**:
+
 - interface 可以被 extends 和 implements
 - type 可以使用联合类型、交叉类型
 - interface 可以声明合并

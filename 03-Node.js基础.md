@@ -90,13 +90,15 @@ console.log(subtract(5, 3)); // 2
 ```
 
 > **⚠️ 注意**：在 ES Modules 中，`__dirname` 和 `__filename` 不可直接使用。需要通过 `import.meta.url` 获取：
+>
 > ```typescript
 > import { fileURLToPath } from 'url';
 > import { dirname } from 'path';
-> 
+>
 > const __filename = fileURLToPath(import.meta.url);
 > const __dirname = dirname(__filename);
 > ```
+>
 > 另外，ES Modules 中所有导入路径必须包含文件扩展名（如 `./utils.js` 而非 `./utils`）。
 
 ### 2.3 CommonJS 与 ES Modules 混用
@@ -307,7 +309,7 @@ import * as http from 'http';
 const server = http.createServer((req, res) => {
   // 设置响应头
   res.writeHead(200, { 'Content-Type': 'text/plain' });
-  
+
   // 发送响应
   res.end('Hello, Node.js HTTP Server!');
 });
@@ -325,22 +327,24 @@ import * as http from 'http';
 
 const server = http.createServer((req, res) => {
   const { method, url } = req;
-  
+
   res.setHeader('Content-Type', 'application/json');
-  
+
   if (method === 'GET' && url === '/api/users') {
     res.writeHead(200);
-    res.end(JSON.stringify([
-      { id: 1, name: 'Alice' },
-      { id: 2, name: 'Bob' }
-    ]));
+    res.end(
+      JSON.stringify([
+        { id: 1, name: 'Alice' },
+        { id: 2, name: 'Bob' },
+      ]),
+    );
   } else if (method === 'POST' && url === '/api/users') {
     let body = '';
-    
+
     req.on('data', (chunk) => {
       body += chunk;
     });
-    
+
     req.on('end', () => {
       const user = JSON.parse(body);
       res.writeHead(201);
@@ -363,19 +367,21 @@ server.listen(3000, () => {
 import * as http from 'http';
 
 // 发送 GET 请求
-http.get('http://localhost:3000/api/users', (res) => {
-  let data = '';
-  
-  res.on('data', (chunk) => {
-    data += chunk;
+http
+  .get('http://localhost:3000/api/users', (res) => {
+    let data = '';
+
+    res.on('data', (chunk) => {
+      data += chunk;
+    });
+
+    res.on('end', () => {
+      console.log(JSON.parse(data));
+    });
+  })
+  .on('error', (err) => {
+    console.error('Error:', err);
   });
-  
-  res.on('end', () => {
-    console.log(JSON.parse(data));
-  });
-}).on('error', (err) => {
-  console.error('Error:', err);
-});
 
 // 发送 POST 请求
 const postData = JSON.stringify({ name: 'Charlie' });
@@ -387,17 +393,17 @@ const options = {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'Content-Length': Buffer.byteLength(postData)
-  }
+    'Content-Length': Buffer.byteLength(postData),
+  },
 };
 
 const req = http.request(options, (res) => {
   let data = '';
-  
+
   res.on('data', (chunk) => {
     data += chunk;
   });
-  
+
   res.on('end', () => {
     console.log(JSON.parse(data));
   });
@@ -516,7 +522,7 @@ fs.readFile('./package.json', 'utf-8', (err, data) => {
     console.error('Error:', err);
     return;
   }
-  
+
   // 嵌套回调（回调地狱）
   fs.writeFile('./copy.json', data, (err) => {
     if (err) {
@@ -542,7 +548,7 @@ fs.readFile('./package.json', 'utf-8')
 // Promise.all
 Promise.all([
   fs.readFile('./file1.txt', 'utf-8'),
-  fs.readFile('./file2.txt', 'utf-8')
+  fs.readFile('./file2.txt', 'utf-8'),
 ])
   .then(([content1, content2]) => {
     console.log('File 1:', content1);
@@ -553,7 +559,9 @@ Promise.all([
 // Promise.race
 Promise.race([
   fs.readFile('./file1.txt', 'utf-8'),
-  new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 1000))
+  new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('Timeout')), 1000),
+  ),
 ])
   .then((content) => console.log('Content:', content))
   .catch((err) => console.error('Error:', err));
@@ -582,9 +590,9 @@ async function readFiles() {
   try {
     const [content1, content2] = await Promise.all([
       fs.readFile('./file1.txt', 'utf-8'),
-      fs.readFile('./file2.txt', 'utf-8')
+      fs.readFile('./file2.txt', 'utf-8'),
     ]);
-    
+
     console.log('File 1:', content1);
     console.log('File 2:', content2);
   } catch (err) {
@@ -628,6 +636,7 @@ console.log('end');
 ```
 
 > **💡 提示**：`process.nextTick` 适合在以下场景使用：
+>
 > - 在事件循环继续之前执行需要高优先级的回调
 > - 处理错误报告
 > - 在构造函数中安全地调用用户定义的事件处理器
@@ -658,7 +667,7 @@ emitter.once('greet', (name) => {
 
 // 触发事件
 emitter.emit('greet', 'Alice'); // Hello, Alice! / First time greeting: Alice
-emitter.emit('greet', 'Bob');   // Hello, Bob!
+emitter.emit('greet', 'Bob'); // Hello, Bob!
 
 // 获取事件监听器数量
 console.log('Listener count:', emitter.listenerCount('greet'));
@@ -696,7 +705,7 @@ async function readAllFiles() {
   const [data1, data2, data3] = await Promise.all([
     fs.readFile('./a.txt', 'utf-8'),
     fs.readFile('./b.txt', 'utf-8'),
-    fs.readFile('./c.txt', 'utf-8')
+    fs.readFile('./c.txt', 'utf-8'),
   ]);
 }
 ```
@@ -748,11 +757,11 @@ function heavyComputation() {
 
 ### 12.1 模块系统选择
 
-| 场景 | 推荐 | 说明 |
-|------|------|------|
-| 新项目 | ES Modules | Node.js 官方推荐，支持静态分析和 Tree Shaking |
-| 兼容性要求高 | CommonJS | 生态成熟，所有库都支持 |
-| TypeScript 项目 | ES Modules 语法 + tsc 编译为 CommonJS | 兼顾开发体验和兼容性 |
+| 场景            | 推荐                                  | 说明                                          |
+| --------------- | ------------------------------------- | --------------------------------------------- |
+| 新项目          | ES Modules                            | Node.js 官方推荐，支持静态分析和 Tree Shaking |
+| 兼容性要求高    | CommonJS                              | 生态成熟，所有库都支持                        |
+| TypeScript 项目 | ES Modules 语法 + tsc 编译为 CommonJS | 兼顾开发体验和兼容性                          |
 
 ### 12.2 文件操作规范
 
@@ -793,6 +802,7 @@ readStream.pipe(writeStream);
 ### Q1: Node.js 的事件循环是怎样的？
 
 **A**: Node.js 的事件循环分为六个阶段：
+
 1. **timers**：处理 setTimeout/setInterval 回调
 2. **pending callbacks**：处理 I/O 回调
 3. **idle, prepare**：内部使用
@@ -807,13 +817,15 @@ readStream.pipe(writeStream);
 ### Q3: Node.js 的模块加载顺序是怎样的？
 
 **A**: Node.js 按照以下顺序查找模块：
+
 1. 内置模块（如 fs、path）
 2. node_modules 目录
 3. 自定义模块路径
 
 ### Q4: process.nextTick 和 setImmediate 有什么区别？
 
-**A**: 
+**A**:
+
 - `process.nextTick`：在当前操作完成后立即执行回调，它独立于事件循环，不属于任何阶段。执行时机在所有微任务（Promise.then）之前，但在同步代码之后。
 - `setImmediate`：在事件循环的 check 阶段执行，属于 macrotask。每次事件循环迭代中只会执行一次。
 - 执行优先级：`process.nextTick` > Promise.then > `setImmediate`

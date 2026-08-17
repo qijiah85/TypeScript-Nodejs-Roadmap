@@ -521,11 +521,11 @@ spec:
 
 ### 9.1 Pod 设计原则
 
-| 原则 | 说明 |
-|------|------|
+| 原则                 | 说明                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------- |
 | **单容器 vs 多容器** | 一个 Pod 通常包含一个主容器；多容器 Pod 适用于需要紧密协作的场景（如 sidecar 日志收集） |
-| **资源限制** | 必须设置 requests 和 limits，避免资源争抢和 "邻居干扰" |
-| **健康检查** | 配置 livenessProbe（存活探针）和 readinessProbe（就绪探针） |
+| **资源限制**         | 必须设置 requests 和 limits，避免资源争抢和 "邻居干扰"                                  |
+| **健康检查**         | 配置 livenessProbe（存活探针）和 readinessProbe（就绪探针）                             |
 
 ```yaml
 apiVersion: v1
@@ -567,10 +567,10 @@ spec:
 
 ### 9.2 Deployment 策略
 
-| 策略 | 说明 | 适用场景 |
-|------|------|----------|
-| **滚动更新** | 逐个替换旧 Pod 为新 Pod，默认策略 | 无停机更新，大多数生产场景 |
-| **蓝绿部署** | 新版本（绿）就绪后切换全部流量 | 需要快速回滚、绝对零停机 |
+| 策略           | 说明                               | 适用场景                   |
+| -------------- | ---------------------------------- | -------------------------- |
+| **滚动更新**   | 逐个替换旧 Pod 为新 Pod，默认策略  | 无停机更新，大多数生产场景 |
+| **蓝绿部署**   | 新版本（绿）就绪后切换全部流量     | 需要快速回滚、绝对零停机   |
 | **金丝雀发布** | 先发布少量实例，观察后逐步扩大范围 | 风险较高的新版本、A/B 测试 |
 
 ```yaml
@@ -617,10 +617,10 @@ kubectl patch service my-app-service -p '{"spec":{"selector":{"version":"green"}
 
 ### 9.3 配置管理
 
-| 类型 | 用途 | 特点 |
-|------|------|------|
-| **ConfigMap** | 非敏感配置数据 | 明文存储，可随代码版本管理 |
-| **Secret** | 敏感数据（密码、Token、证书） | Base64 编码，建议配合外部密钥管理 |
+| 类型          | 用途                          | 特点                              |
+| ------------- | ----------------------------- | --------------------------------- |
+| **ConfigMap** | 非敏感配置数据                | 明文存储，可随代码版本管理        |
+| **Secret**    | 敏感数据（密码、Token、证书） | Base64 编码，建议配合外部密钥管理 |
 
 ```yaml
 # ConfigMap 示例
@@ -685,12 +685,12 @@ spec:
 
 ### 9.4 存储选择
 
-| 存储类型 | 特点 | 适用场景 |
-|----------|------|----------|
-| **EmptyDir** | 临时存储，Pod 删除即丢失 | 临时数据、缓存、容器间共享文件 |
-| **HostPath** | 宿主机路径挂载 | 单节点本地存储（不推荐生产环境） |
-| **PVC** | 持久化存储，与 Pod 生命周期无关 | 数据库、文件存储等需要持久化的场景 |
-| **StatefulSet** | 稳定网络标识和有序部署扩展 | 有状态应用（MySQL、MongoDB 集群） |
+| 存储类型        | 特点                            | 适用场景                           |
+| --------------- | ------------------------------- | ---------------------------------- |
+| **EmptyDir**    | 临时存储，Pod 删除即丢失        | 临时数据、缓存、容器间共享文件     |
+| **HostPath**    | 宿主机路径挂载                  | 单节点本地存储（不推荐生产环境）   |
+| **PVC**         | 持久化存储，与 Pod 生命周期无关 | 数据库、文件存储等需要持久化的场景 |
+| **StatefulSet** | 稳定网络标识和有序部署扩展      | 有状态应用（MySQL、MongoDB 集群）  |
 
 ```yaml
 # 使用 PVC 的无状态应用
@@ -744,7 +744,7 @@ spec:
     - metadata:
         name: mysql-data
       spec:
-        accessModes: ["ReadWriteOnce"]
+        accessModes: ['ReadWriteOnce']
         resources:
           requests:
             storage: 10Gi
@@ -779,8 +779,8 @@ kind: Ingress
 metadata:
   name: my-app-ingress
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+    nginx.ingress.kubernetes.io/proxy-body-size: '10m'
 spec:
   tls:
     - hosts:
@@ -811,9 +811,9 @@ kind: Role
 metadata:
   name: pod-reader
 rules:
-  - apiGroups: [""]
-    resources: ["pods"]
-    verbs: ["get", "list", "watch"]
+  - apiGroups: ['']
+    resources: ['pods']
+    verbs: ['get', 'list', 'watch']
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -873,7 +873,8 @@ kubectl get networkpolicies
 
 ### Q1: Kubernetes 的核心组件有哪些？
 
-**A**: 
+**A**:
+
 - **控制平面**：API Server、etcd、Scheduler、Controller Manager
 - **节点组件**：Kubelet、Kube-proxy、Container Runtime
 

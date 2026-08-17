@@ -54,7 +54,7 @@ import { UserService } from './user.service';
 @Module({
   controllers: [UserController],
   providers: [UserService],
-  exports: [UserService] // 导出供其他模块使用
+  exports: [UserService], // 导出供其他模块使用
 })
 export class UserModule {}
 ```
@@ -62,7 +62,15 @@ export class UserModule {}
 ### 2.2 控制器（Controller）
 
 ```typescript
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+} from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -114,20 +122,20 @@ export class UserService {
   }
 
   findOne(id: string) {
-    return this.users.find(user => user.id === id);
+    return this.users.find((user) => user.id === id);
   }
 
   create(createUserDto: CreateUserDto) {
     const user = {
       id: Date.now().toString(),
-      ...createUserDto
+      ...createUserDto,
     };
     this.users.push(user);
     return user;
   }
 
   update(id: string, updateUserDto: UpdateUserDto) {
-    const index = this.users.findIndex(user => user.id === id);
+    const index = this.users.findIndex((user) => user.id === id);
     if (index === -1) {
       throw new Error('User not found');
     }
@@ -136,7 +144,7 @@ export class UserService {
   }
 
   remove(id: string) {
-    const index = this.users.findIndex(user => user.id === id);
+    const index = this.users.findIndex((user) => user.id === id);
     if (index === -1) {
       throw new Error('User not found');
     }
@@ -205,7 +213,7 @@ import { Module, Provider } from '@nestjs/common';
 // 使用 useValue
 const connectionString: Provider = {
   provide: 'DATABASE_CONNECTION',
-  useValue: 'mongodb://localhost:27017/myapp'
+  useValue: 'mongodb://localhost:27017/myapp',
 };
 
 // 使用 useFactory
@@ -214,11 +222,11 @@ const databaseProvider: Provider = {
   useFactory: (connectionString: string) => {
     return new Database(connectionString);
   },
-  inject: ['DATABASE_CONNECTION']
+  inject: ['DATABASE_CONNECTION'],
 };
 
 @Module({
-  providers: [connectionString, databaseProvider]
+  providers: [connectionString, databaseProvider],
 })
 export class DatabaseModule {}
 ```
@@ -270,9 +278,7 @@ import { UserController } from './user.controller';
 @Module({})
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(LoggerMiddleware)
-      .forRoutes(UserController); // 应用到特定控制器
+    consumer.apply(LoggerMiddleware).forRoutes(UserController); // 应用到特定控制器
   }
 }
 
@@ -280,7 +286,9 @@ export class AppModule implements NestModule {
 consumer.apply(LoggerMiddleware).forRoutes('*');
 
 // 应用到特定路由和方法
-consumer.apply(LoggerMiddleware).forRoutes({ path: 'users', method: RequestMethod.GET });
+consumer
+  .apply(LoggerMiddleware)
+  .forRoutes({ path: 'users', method: RequestMethod.GET });
 ```
 
 ### 4.3 函数式中间件
@@ -355,7 +363,7 @@ export class RolesGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const roles = this.reflector.get<string[]>('roles', context.getHandler());
-    
+
     if (!roles) {
       return true;
     }
@@ -390,7 +398,12 @@ export class AdminController {
 ### 6.1 创建拦截器
 
 ```typescript
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+} from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -398,11 +411,11 @@ import { map } from 'rxjs/operators';
 export class TransformInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     return next.handle().pipe(
-      map(data => ({
+      map((data) => ({
         success: true,
         data,
-        timestamp: Date.now()
-      }))
+        timestamp: Date.now(),
+      })),
     );
   }
 }
@@ -428,26 +441,44 @@ export class UserController {
 ### 6.3 异常拦截器
 
 ```typescript
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler, HttpException } from '@nestjs/common';
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+  HttpException,
+} from '@nestjs/common';
 import { Observable, catchError } from 'rxjs';
 
 @Injectable()
 export class ErrorInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     return next.handle().pipe(
-      catchError(err => {
+      catchError((err) => {
         if (err instanceof HttpException) {
-          return throwError(() => new HttpException({
-            success: false,
-            error: err.getResponse()
-          }, err.getStatus()));
+          return throwError(
+            () =>
+              new HttpException(
+                {
+                  success: false,
+                  error: err.getResponse(),
+                },
+                err.getStatus(),
+              ),
+          );
         }
-        
-        return throwError(() => new HttpException({
-          success: false,
-          error: 'Internal server error'
-        }, 500));
-      })
+
+        return throwError(
+          () =>
+            new HttpException(
+              {
+                success: false,
+                error: 'Internal server error',
+              },
+              500,
+            ),
+        );
+      }),
     );
   }
 }
@@ -460,7 +491,12 @@ export class ErrorInterceptor implements NestInterceptor {
 ### 7.1 创建过滤器
 
 ```typescript
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException } from '@nestjs/common';
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+} from '@nestjs/common';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -474,7 +510,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       statusCode: status,
       timestamp: new Date().toISOString(),
       path: request.url,
-      message: exception.message
+      message: exception.message,
     });
   }
 }
@@ -516,17 +552,22 @@ bootstrap();
 ### 8.1 创建管道
 
 ```typescript
-import { PipeTransform, Injectable, ArgumentMetadata, BadRequestException } from '@nestjs/common';
+import {
+  PipeTransform,
+  Injectable,
+  ArgumentMetadata,
+  BadRequestException,
+} from '@nestjs/common';
 
 @Injectable()
 export class ParseIntPipe implements PipeTransform<string, number> {
   transform(value: string, metadata: ArgumentMetadata): number {
     const val = parseInt(value, 10);
-    
+
     if (isNaN(val)) {
       throw new BadRequestException('Validation failed');
     }
-    
+
     return val;
   }
 }
@@ -558,14 +599,16 @@ import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
+
   // 全局验证管道
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true, // 移除未装饰的属性
-    forbidNonWhitelisted: true, // 禁止未装饰的属性
-    transform: true // 自动转换类型
-  }));
-  
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true, // 移除未装饰的属性
+      forbidNonWhitelisted: true, // 禁止未装饰的属性
+      transform: true, // 自动转换类型
+    }),
+  );
+
   await app.listen(3000);
 }
 
@@ -592,7 +635,7 @@ import { UserController } from './user.controller';
 @Module({
   imports: [TypeOrmModule.forFeature([User])],
   providers: [UserService],
-  controllers: [UserController]
+  controllers: [UserController],
 })
 export class UserModule {}
 
@@ -607,10 +650,10 @@ export class UserModule {}
       password: 'password',
       database: 'mydb',
       entities: [User],
-      synchronize: true
+      synchronize: true,
     }),
-    UserModule
-  ]
+    UserModule,
+  ],
 })
 export class AppModule {}
 ```
@@ -648,7 +691,7 @@ import { User } from './user.entity';
 export class UserService {
   constructor(
     @InjectRepository(User)
-    private readonly userRepository: Repository<User>
+    private readonly userRepository: Repository<User>,
   ) {}
 
   async findAll(): Promise<User[]> {
@@ -687,9 +730,9 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
   imports: [
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      autoSchemaFile: 'schema.gql'
-    })
-  ]
+      autoSchemaFile: 'schema.gql',
+    }),
+  ],
 })
 export class AppModule {}
 ```
@@ -760,7 +803,12 @@ NestJS 的请求处理遵循以下管道顺序：
 ### 11.2 生命周期钩子
 
 ```typescript
-import { Injectable, OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  OnModuleDestroy,
+  BeforeApplicationShutdown,
+} from '@nestjs/common';
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
@@ -781,10 +829,10 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
+
   // 应用启动完成
   app.enableShutdownHooks();
-  
+
   await app.listen(3000);
 }
 ```
@@ -799,7 +847,7 @@ async function bootstrap() {
 // 错误：没有导出 UserService
 @Module({
   controllers: [UserController],
-  providers: [UserService]
+  providers: [UserService],
 })
 export class UserModule {}
 
@@ -807,7 +855,7 @@ export class UserModule {}
 @Module({
   controllers: [UserController],
   providers: [UserService],
-  exports: [UserService]
+  exports: [UserService],
 })
 export class UserModule {}
 ```
@@ -837,13 +885,13 @@ export class BService {
 ```typescript
 // 错误：没有在 AppModule 中注册 UserModule
 @Module({
-  imports: []
+  imports: [],
 })
 export class AppModule {}
 
 // 正确：注册 UserModule
 @Module({
-  imports: [UserModule]
+  imports: [UserModule],
 })
 export class AppModule {}
 ```
@@ -854,12 +902,12 @@ export class AppModule {}
 
 ### 13.1 模块划分原则
 
-| 原则 | 说明 |
-|------|------|
-| 按领域划分 | 每个模块对应一个业务领域（如用户、订单、支付） |
-| 单一职责 | 每个模块只负责一个功能领域 |
-| 模块间通过 exports 通信 | 避免跨模块直接引用内部实现 |
-| 共享模块抽取 | 多个模块共用的服务放到 `SharedModule` |
+| 原则                    | 说明                                           |
+| ----------------------- | ---------------------------------------------- |
+| 按领域划分              | 每个模块对应一个业务领域（如用户、订单、支付） |
+| 单一职责                | 每个模块只负责一个功能领域                     |
+| 模块间通过 exports 通信 | 避免跨模块直接引用内部实现                     |
+| 共享模块抽取            | 多个模块共用的服务放到 `SharedModule`          |
 
 ### 13.2 请求作用域使用场景
 
@@ -872,11 +920,11 @@ export class AppModule {}
 @Injectable({ scope: Scope.REQUEST })
 export class RequestContextService {
   private userId: string;
-  
+
   setUserId(userId: string) {
     this.userId = userId;
   }
-  
+
   getUserId(): string {
     return this.userId;
   }
@@ -897,9 +945,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env.local', '.env'],
-      expandVariables: true
-    })
-  ]
+      expandVariables: true,
+    }),
+  ],
 })
 export class AppModule {}
 
@@ -907,11 +955,11 @@ export class AppModule {}
 @Injectable()
 export class AppService {
   constructor(private configService: ConfigService) {}
-  
+
   getPort(): number {
     return this.configService.get<number>('PORT', 3000);
   }
-  
+
   getDatabaseUrl(): string {
     return this.configService.get<string>('DATABASE_URL');
   }
@@ -961,7 +1009,8 @@ src/
 
 ### Q3: 中间件、守卫、拦截器、过滤器有什么区别？
 
-**A**: 
+**A**:
+
 - 中间件：处理请求和响应对象
 - 守卫：控制访问权限
 - 拦截器：处理请求前后的数据转换

@@ -80,11 +80,11 @@ import * as fs from 'fs';
 // I/O 操作在 poll 阶段完成后进入 pending callbacks 阶段
 fs.readFile('./package.json', (err, data) => {
   console.log('I/O completed');
-  
+
   setTimeout(() => {
     console.log('setTimeout');
   }, 0);
-  
+
   setImmediate(() => {
     console.log('setImmediate');
   });
@@ -115,11 +115,11 @@ const workers: any[] = [];
 
 for (let i = 0; i < numCPUs; i++) {
   const worker = fork('./worker.ts');
-  
+
   worker.on('message', (msg) => {
     console.log(`Worker ${i} sent:`, msg);
   });
-  
+
   worker.send(`Hello from master, worker ${i}`);
   workers.push(worker);
 }
@@ -127,11 +127,11 @@ for (let i = 0; i < numCPUs; i++) {
 // 优雅关闭
 process.on('SIGINT', () => {
   console.log('Master shutting down...');
-  
+
   workers.forEach((worker) => {
     worker.kill();
   });
-  
+
   process.exit(0);
 });
 ```
@@ -146,26 +146,25 @@ import * as os from 'os';
 
 if (cluster.isPrimary || cluster.isMaster) {
   const numWorkers = os.cpus().length;
-  
+
   console.log(`Primary ${process.pid} is running`);
   console.log(`Forking ${numWorkers} workers...`);
-  
+
   // Fork 工作进程
   for (let i = 0; i < numWorkers; i++) {
     cluster.fork();
   }
-  
+
   // 监听工作进程事件
   cluster.on('exit', (worker, code, signal) => {
     console.log(`Worker ${worker.process.pid} died`);
     // 自动重启死掉的 worker
     cluster.fork();
   });
-  
+
   cluster.on('fork', (worker) => {
     console.log(`Worker ${worker.process.pid} forked`);
   });
-  
 } else {
   // 工作进程：启动 HTTP 服务器
   import('http').then(({ default: http }) => {
@@ -173,7 +172,7 @@ if (cluster.isPrimary || cluster.isMaster) {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end(`Hello from worker ${process.pid}`);
     });
-    
+
     server.listen(3000, () => {
       console.log(`Worker ${process.pid} started`);
     });
@@ -182,6 +181,7 @@ if (cluster.isPrimary || cluster.isMaster) {
 ```
 
 > **💡 提示**：相比手动使用 `child_process.fork()`，`cluster` 模块的优势在于：
+>
 > - 自动处理端口共享（多个 worker 监听同一端口）
 > - 内置轮询负载均衡
 > - 提供 `cluster.isPrimary`/`cluster.isWorker` 便捷判断
@@ -193,10 +193,10 @@ if (cluster.isPrimary || cluster.isMaster) {
 // worker.ts
 process.on('message', (msg) => {
   console.log(`Worker received: ${msg}`);
-  
+
   // 执行耗时任务
   const result = heavyComputation();
-  
+
   // 发送结果回主进程
   if (process.send) {
     process.send({ result });
@@ -252,17 +252,17 @@ import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
 if (isMainThread) {
   // 主线程：创建 Worker
   const worker = new Worker('./worker.ts', {
-    workerData: { input: 100 }
+    workerData: { input: 100 },
   });
-  
+
   worker.on('message', (result) => {
     console.log('Result from worker:', result);
   });
-  
+
   worker.on('error', (err) => {
     console.error('Worker error:', err);
   });
-  
+
   worker.on('exit', (code) => {
     console.log(`Worker exited with code ${code}`);
   });
@@ -270,7 +270,7 @@ if (isMainThread) {
   // Worker 线程：执行任务
   const input = workerData.input;
   const result = fibonacci(input);
-  
+
   if (parentPort) {
     parentPort.postMessage(result);
   }
@@ -285,41 +285,49 @@ function fibonacci(n: number): number {
 ### 3.2 共享内存
 
 ```typescript
-import { Worker, isMainThread, parentPort, SharedArrayBuffer } from 'worker_threads';
+import {
+  Worker,
+  isMainThread,
+  parentPort,
+  SharedArrayBuffer,
+} from 'worker_threads';
 
 if (isMainThread) {
   // 创建共享内存（1000 个 32 位整数）
   const sharedBuffer = new SharedArrayBuffer(1000 * 4);
   const sharedArray = new Int32Array(sharedBuffer);
-  
+
   // 创建多个 Worker 共享同一块内存
   const worker1 = new Worker('./shared-worker.ts', {
-    workerData: { buffer: sharedBuffer, start: 0, end: 500 }
+    workerData: { buffer: sharedBuffer, start: 0, end: 500 },
   });
-  
+
   const worker2 = new Worker('./shared-worker.ts', {
-    workerData: { buffer: sharedBuffer, start: 500, end: 1000 }
+    workerData: { buffer: sharedBuffer, start: 500, end: 1000 },
   });
-  
+
   worker1.on('message', () => console.log('Worker 1 done'));
   worker2.on('message', () => console.log('Worker 2 done'));
-  
+
   // 等待所有 Worker 完成
   Promise.all([
     new Promise((resolve) => worker1.on('exit', resolve)),
-    new Promise((resolve) => worker2.on('exit', resolve))
+    new Promise((resolve) => worker2.on('exit', resolve)),
   ]).then(() => {
-    console.log('Sum:', sharedArray.reduce((a, b) => a + b, 0));
+    console.log(
+      'Sum:',
+      sharedArray.reduce((a, b) => a + b, 0),
+    );
   });
 } else {
   // Worker 线程：写入共享内存
   const { buffer, start, end } = workerData;
   const array = new Int32Array(buffer);
-  
+
   for (let i = start; i < end; i++) {
     array[i] = i;
   }
-  
+
   if (parentPort) {
     parentPort.postMessage('done');
   }
@@ -385,8 +393,8 @@ function addToGlobalArray() {
 // 模式 2：闭包
 function createClosure() {
   const largeObject = new Array(1000000).fill('data');
-  
-  return function() {
+
+  return function () {
     return largeObject.length; // largeObject 被闭包引用，不会被回收
   };
 }
@@ -425,7 +433,7 @@ import { Readable } from 'stream';
 class Counter extends Readable {
   private count = 0;
   private max = 5;
-  
+
   _read() {
     if (this.count >= this.max) {
       this.push(null); // 结束流
@@ -455,7 +463,11 @@ import { Writable } from 'stream';
 
 // 创建可写流
 class ConsoleWriter extends Writable {
-  _write(chunk: any, encoding: string, callback: (error?: Error | null) => void) {
+  _write(
+    chunk: any,
+    encoding: string,
+    callback: (error?: Error | null) => void,
+  ) {
     console.log('Writing:', chunk.toString());
     setTimeout(callback, 100);
   }
@@ -478,7 +490,7 @@ class TransformStream extends Duplex {
   _read() {
     // 实现读取逻辑
   }
-  
+
   _write(chunk: any, encoding: string, callback: () => void) {
     // 处理写入数据
     const transformed = chunk.toString().toUpperCase();
@@ -582,7 +594,7 @@ function processItems(items: string[]) {
     return {
       value: item,
       timestamp: Date.now(),
-      processed: true
+      processed: true,
     };
   });
 }
@@ -591,15 +603,15 @@ function processItems(items: string[]) {
 function processItemsOptimized(items: string[]) {
   const result: { value: string; timestamp: number; processed: boolean }[] = [];
   const timestamp = Date.now();
-  
+
   for (let i = 0; i < items.length; i++) {
     result.push({
       value: items[i],
       timestamp,
-      processed: true
+      processed: true,
     });
   }
-  
+
   return result;
 }
 
@@ -624,10 +636,10 @@ function getData(key: string): any {
   if (cache.has(key)) {
     return cache.get(key);
   }
-  
+
   const data = fetchDataFromDatabase(key);
   cache.set(key, data);
-  
+
   return data;
 }
 
@@ -636,17 +648,17 @@ const cacheWithTTL = new Map<string, { data: any; expires: number }>();
 
 function getDataWithTTL(key: string, ttl: number = 300000): any {
   const cached = cacheWithTTL.get(key);
-  
+
   if (cached && Date.now() < cached.expires) {
     return cached.data;
   }
-  
+
   const data = fetchDataFromDatabase(key);
   cacheWithTTL.set(key, {
     data,
-    expires: Date.now() + ttl
+    expires: Date.now() + ttl,
   });
-  
+
   return data;
 }
 ```
@@ -661,21 +673,21 @@ function getDataWithTTL(key: string, ttl: number = 300000): any {
 // 未捕获异常
 process.on('uncaughtException', (err) => {
   console.error('Uncaught Exception:', err);
-  
+
   // 记录日志
   // 发送告警
   // 清理资源
-  
+
   process.exit(1);
 });
 
 // 未处理的 Promise 拒绝
 process.on('unhandledRejection', (reason, promise) => {
   console.error('Unhandled Rejection:', reason);
-  
+
   // 记录日志
   // 发送告警
-  
+
   process.exit(1);
 });
 
@@ -692,20 +704,20 @@ process.on('rejectionHandled', (promise) => {
 const shutdown = async (signal: string) => {
   console.log(`\nReceived ${signal} signal`);
   console.log('Starting graceful shutdown...');
-  
+
   try {
     // 停止接受新请求
     server.close();
-    
+
     // 等待正在处理的请求完成
     await waitForPendingRequests();
-    
+
     // 关闭数据库连接
     await database.close();
-    
+
     // 关闭消息队列连接
     await messageQueue.close();
-    
+
     console.log('Graceful shutdown completed');
     process.exit(0);
   } catch (err) {
@@ -782,23 +794,23 @@ function calculate() {
 function calculateInBatches(total: number, batchSize: number = 1000000) {
   let result = 0;
   let current = 0;
-  
+
   function processBatch() {
     const end = Math.min(current + batchSize, total);
-    
+
     for (let i = current; i < end; i++) {
       result += i;
     }
-    
+
     current = end;
-    
+
     if (current < total) {
       setImmediate(processBatch);
     } else {
       console.log('Result:', result);
     }
   }
-  
+
   processBatch();
 }
 ```
@@ -819,12 +831,12 @@ const MAX_CACHE_SIZE = 1000;
 
 function handleRequestOptimized(data: any) {
   const key = generateKey(data);
-  
+
   if (cache.size >= MAX_CACHE_SIZE) {
     const firstKey = cache.keys().next().value;
     cache.delete(firstKey);
   }
-  
+
   cache.set(key, data);
 }
 ```
@@ -835,12 +847,12 @@ function handleRequestOptimized(data: any) {
 
 ### 10.1 事件循环优化
 
-| 问题 | 解决方案 |
-|------|----------|
-| 同步 CPU 密集计算阻塞主线程 | 使用 `worker_threads` 或 `child_process` |
-| 大量小任务阻塞事件循环 | 使用 `setImmediate`/`process.nextTick` 分批处理 |
-| 避免在 I/O 回调中执行同步操作 | 所有 I/O 操作使用异步 API |
-| 合理使用微任务 | 微任务（Promise.then）会在当前事件循环阶段结束时全部执行，避免堆叠过多 |
+| 问题                          | 解决方案                                                               |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| 同步 CPU 密集计算阻塞主线程   | 使用 `worker_threads` 或 `child_process`                               |
+| 大量小任务阻塞事件循环        | 使用 `setImmediate`/`process.nextTick` 分批处理                        |
+| 避免在 I/O 回调中执行同步操作 | 所有 I/O 操作使用异步 API                                              |
+| 合理使用微任务                | 微任务（Promise.then）会在当前事件循环阶段结束时全部执行，避免堆叠过多 |
 
 ### 10.2 内存管理要点
 
@@ -850,8 +862,9 @@ setInterval(() => {
   const { rss, heapUsed } = process.memoryUsage();
   const heapUsedMB = (heapUsed / 1024 / 1024).toFixed(2);
   const rssMB = (rss / 1024 / 1024).toFixed(2);
-  
-  if (heapUsedMB > 1024) { // 超过 1GB
+
+  if (heapUsedMB > 1024) {
+    // 超过 1GB
     console.warn('High memory usage:', { heapUsedMB, rssMB });
     // 考虑触发告警或重启
   }
@@ -862,7 +875,7 @@ const readStream = fs.createReadStream('./large-file.csv');
 const writeStream = fs.createWriteStream('./output.json');
 
 readStream
-  .pipe(transformStream)  // 转换流
+  .pipe(transformStream) // 转换流
   .pipe(writeStream);
 
 // ⚠️ 避免：将大文件一次性读入内存
@@ -871,12 +884,12 @@ readStream
 
 ### 10.3 进程与集群选择
 
-| 方案 | 适用场景 | 特点 |
-|------|----------|------|
-| `cluster` 模块 | Web 服务器 | 简单易用，内置负载均衡 |
-| `worker_threads` | CPU 密集计算 | 共享内存，线程间通信快 |
-| `child_process.fork()` | 独立任务 | 进程隔离，稳定性高 |
-| PM2 | 生产环境管理 | 进程守护、日志、监控一体化 |
+| 方案                   | 适用场景     | 特点                       |
+| ---------------------- | ------------ | -------------------------- |
+| `cluster` 模块         | Web 服务器   | 简单易用，内置负载均衡     |
+| `worker_threads`       | CPU 密集计算 | 共享内存，线程间通信快     |
+| `child_process.fork()` | 独立任务     | 进程隔离，稳定性高         |
+| PM2                    | 生产环境管理 | 进程守护、日志、监控一体化 |
 
 ### 10.4 PM2 生产部署
 
@@ -917,7 +930,8 @@ module.exports = {
 
 ### Q2: process.nextTick 和 setImmediate 有什么区别？
 
-**A**: 
+**A**:
+
 - `process.nextTick` 在当前操作完成后立即执行，属于 microtask
 - `setImmediate` 在事件循环的 check 阶段执行，属于 macrotask
 

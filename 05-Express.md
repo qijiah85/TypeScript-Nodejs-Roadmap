@@ -64,7 +64,7 @@ app.get('/users', (req, res) => {
   console.log('Request headers:', req.headers);
   console.log('Request query:', req.query);
   console.log('Request params:', req.params);
-  
+
   // 响应对象
   res.status(200);
   res.setHeader('Content-Type', 'application/json');
@@ -81,7 +81,10 @@ app.get('/users', (req, res) => {
 ```typescript
 // GET 请求
 app.get('/api/users', (req, res) => {
-  res.json([{ id: 1, name: 'Alice' }, { id: 2, name: 'Bob' }]);
+  res.json([
+    { id: 1, name: 'Alice' },
+    { id: 2, name: 'Bob' },
+  ]);
 });
 
 // POST 请求
@@ -191,7 +194,11 @@ app.use('/static', express.static('public'));
 
 ```typescript
 // 日志中间件
-const logger = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+const logger = (
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+) => {
   console.log(`${req.method} ${req.path} - ${req.ip}`);
   next();
 };
@@ -199,20 +206,24 @@ const logger = (req: express.Request, res: express.Response, next: express.NextF
 app.use(logger);
 
 // 认证中间件
-const authenticate = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+const authenticate = (
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+) => {
   const token = req.headers.authorization;
-  
+
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
-  
+
   // 验证 token
   const decoded = verifyToken(token);
-  
+
   if (!decoded) {
     return res.status(403).json({ error: 'Forbidden' });
   }
-  
+
   req.user = decoded;
   next();
 };
@@ -226,18 +237,28 @@ app.get('/api/protected', authenticate, (req, res) => {
 
 ```typescript
 // 错误处理中间件（必须有四个参数）
-app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error('Error:', err.message);
-  
-  res.status(500).json({
-    error: err.message,
-    stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
-  });
-});
+app.use(
+  (
+    err: Error,
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
+    console.error('Error:', err.message);
+
+    res.status(500).json({
+      error: err.message,
+      stack: process.env.NODE_ENV === 'production' ? undefined : err.stack,
+    });
+  },
+);
 
 // 自定义错误类
 class AppError extends Error {
-  constructor(public statusCode: number, public message: string) {
+  constructor(
+    public statusCode: number,
+    public message: string,
+  ) {
     super(message);
     this.name = 'AppError';
   }
@@ -246,11 +267,11 @@ class AppError extends Error {
 // 使用自定义错误
 app.get('/api/users/:id', (req, res, next) => {
   const user = getUserById(req.params.id);
-  
+
   if (!user) {
     return next(new AppError(404, 'User not found'));
   }
-  
+
   res.json(user);
 });
 ```
@@ -263,13 +284,17 @@ Express 5.x 开始原生支持异步错误，但在 Express 4.x 中需要手动�
 // Express 4.x：使用 asyncHandler 包装
 import asyncHandler from 'express-async-handler';
 
-app.get('/api/users/:id', asyncHandler(async (req, res) => {
-  const user = await userService.findById(req.params.id);
-  res.json(user);
-}));
+app.get(
+  '/api/users/:id',
+  asyncHandler(async (req, res) => {
+    const user = await userService.findById(req.params.id);
+    res.json(user);
+  }),
+);
 
 // 或使用高阶函数自动传递错误
-const asyncHandlerWrapper = (fn: express.RequestHandler) => 
+const asyncHandlerWrapper =
+  (fn: express.RequestHandler) =>
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     Promise.resolve(fn(req, res, next)).catch(next);
   };
@@ -292,11 +317,11 @@ app.use(express.json());
 
 app.post('/api/users', (req, res) => {
   const { name, email, age } = req.body;
-  
+
   if (!name || !email) {
     return res.status(400).json({ error: 'Name and email are required' });
   }
-  
+
   res.status(201).json({ id: Date.now(), name, email, age });
 });
 ```
@@ -330,7 +355,7 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     cb(null, Date.now() + '-' + file.originalname);
-  }
+  },
 });
 
 const upload = multer({ storage });
@@ -339,17 +364,19 @@ const upload = multer({ storage });
 app.post('/api/upload', upload.single('file'), (req, res) => {
   res.json({
     filename: req.file?.filename,
-    path: req.file?.path
+    path: req.file?.path,
   });
 });
 
 // 多文件上传
 app.post('/api/uploads', upload.array('files', 5), (req, res) => {
   const files = req.files as Express.Multer.File[];
-  res.json(files.map(file => ({
-    filename: file.filename,
-    path: file.path
-  })));
+  res.json(
+    files.map((file) => ({
+      filename: file.filename,
+      path: file.path,
+    })),
+  );
 });
 ```
 
@@ -372,7 +399,10 @@ app.set('views', './views');
 app.get('/', (req, res) => {
   res.render('index', {
     title: 'Express App',
-    users: [{ id: 1, name: 'Alice' }, { id: 2, name: 'Bob' }]
+    users: [
+      { id: 1, name: 'Alice' },
+      { id: 2, name: 'Bob' },
+    ],
   });
 });
 ```
@@ -388,7 +418,7 @@ app.get('/', (req, res) => {
 </head>
 <body>
   <h1>Welcome to <%= title %></h1>
-  
+
   <ul>
     <% users.forEach(user => { %>
       <li><%= user.name %></li>
@@ -426,25 +456,25 @@ app.use(express.static('assets'));
 app.get('/response', (req, res) => {
   // 发送文本
   res.send('Hello, Express!');
-  
+
   // 发送 JSON
   res.json({ message: 'Hello' });
-  
+
   // 发送状态码
   res.status(201).send('Created');
-  
+
   // 发送文件
   res.sendFile('./public/index.html');
-  
+
   // 重定向
   res.redirect('/new-url');
-  
+
   // 设置响应头
   res.set('Content-Type', 'application/json');
-  
+
   // 下载文件
   res.download('./files/report.pdf');
-  
+
   // 渲染模板
   res.render('index', { title: 'Hello' });
 });
@@ -466,12 +496,14 @@ import cors from 'cors';
 app.use(cors());
 
 // 配置 CORS
-app.use(cors({
-  origin: 'https://example.com',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: 'https://example.com',
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  }),
+);
 
 // 路由级别 CORS
 app.get('/api/users', cors(), (req, res) => {
@@ -496,13 +528,15 @@ import helmet from 'helmet';
 app.use(helmet());
 
 // 配置特定安全头
-app.use(helmet.contentSecurityPolicy({
-  directives: {
-    defaultSrc: ["'self'"],
-    scriptSrc: ["'self'", "'unsafe-inline'"],
-    styleSrc: ["'self'", "'unsafe-inline'"]
-  }
-}));
+app.use(
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+    },
+  }),
+);
 ```
 
 ### 10.2 限流
@@ -518,7 +552,7 @@ import rateLimit from 'express-rate-limit';
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 分钟
   max: 100, // 最多 100 次请求
-  message: 'Too many requests, please try again later'
+  message: 'Too many requests, please try again later',
 });
 
 // 应用限流
@@ -646,16 +680,16 @@ app.use(errorHandler);
 
 ### 12.3 生产环境检查清单
 
-| 项目 | 说明 |
-|------|------|
-| `NODE_ENV` | 设置为 `production` |
-| 日志级别 | 生产环境使用 `warn`/`error`，避免敏感信息泄露 |
-| 错误堆栈 | 生产环境不返回 `err.stack` |
-| 请求体限制 | 设置合理的 `body-parser` 限制（如 10mb） |
-| 安全头 | 使用 Helmet 设置安全响应头 |
-| CORS | 配置具体的允许域名，而非 `*` |
-| 限流 | 对敏感接口（登录、注册）设置更严格的限流 |
-| 依赖 | 定期更新依赖，修复安全漏洞 |
+| 项目       | 说明                                          |
+| ---------- | --------------------------------------------- |
+| `NODE_ENV` | 设置为 `production`                           |
+| 日志级别   | 生产环境使用 `warn`/`error`，避免敏感信息泄露 |
+| 错误堆栈   | 生产环境不返回 `err.stack`                    |
+| 请求体限制 | 设置合理的 `body-parser` 限制（如 10mb）      |
+| 安全头     | 使用 Helmet 设置安全响应头                    |
+| CORS       | 配置具体的允许域名，而非 `*`                  |
+| 限流       | 对敏感接口（登录、注册）设置更严格的限流      |
+| 依赖       | 定期更新依赖，修复安全漏洞                    |
 
 ---
 
@@ -667,7 +701,8 @@ app.use(errorHandler);
 
 ### Q2: Express 和 Koa 有什么区别？
 
-**A**: 
+**A**:
+
 - Express 使用回调函数，Koa 使用 Promise
 - Koa 的中间件采用洋葱模型，可以在请求前后执行代码
 - Express 功能更全面，内置更多功能；Koa 更轻量，需要手动安装中间件

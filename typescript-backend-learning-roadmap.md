@@ -70,14 +70,14 @@ Github：https://github.com/medusajs/medusa
 
 ### 技术栈
 
-| 技术 | 是否使用 |
-|---------|------------|
-| TypeScript | ✅ |
-| Node.js | ✅ |
-| Redis | ✅ |
-| PostgreSQL | ✅ |
-| BullMQ | ✅ |
-| Docker | ✅ |
+| 技术       | 是否使用 |
+| ---------- | -------- |
+| TypeScript | ✅       |
+| Node.js    | ✅       |
+| Redis      | ✅       |
+| PostgreSQL | ✅       |
+| BullMQ     | ✅       |
+| Docker     | ✅       |
 
 ### 能学习到
 
@@ -293,33 +293,33 @@ Redis
 
 # 七、推荐学习顺序
 
-| 阶段 | 项目 | 重点 |
-|--------|------------|-------------------|
-| 第一阶段 | Medusa | 电商业务 |
-| 第二阶段 | Vendure | 企业架构 |
-| 第三阶段 | BullMQ | Redis + MQ |
-| 第四阶段 | Trigger.dev | 工作流 |
-| 第五阶段 | Redis 官方 | Streams/Lua |
-| 第六阶段 | SigNoz | Trace |
-| 第七阶段 | OpenObserve | Log |
-| 第八阶段 | Kubernetes | 部署 |
+| 阶段     | 项目        | 重点        |
+| -------- | ----------- | ----------- |
+| 第一阶段 | Medusa      | 电商业务    |
+| 第二阶段 | Vendure     | 企业架构    |
+| 第三阶段 | BullMQ      | Redis + MQ  |
+| 第四阶段 | Trigger.dev | 工作流      |
+| 第五阶段 | Redis 官方  | Streams/Lua |
+| 第六阶段 | SigNoz      | Trace       |
+| 第七阶段 | OpenObserve | Log         |
+| 第八阶段 | Kubernetes  | 部署        |
 
 ---
 
 # 八、知识覆盖矩阵
 
-| 能力 | Medusa | Vendure | BullMQ | Trigger | SigNoz | OpenObserve |
-|------------|----------|------------|-----------|--------------|--------------|--------------|
-| TypeScript | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐ |
-| Redis | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐ | ⭐ |
-| 高并发 | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐ | ⭐ |
-| 数据一致性 | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ | ❌ | ❌ |
-| 幂等设计 | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ❌ | ❌ |
-| 分布式事务 | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐ | ❌ | ❌ |
-| MQ | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ❌ | ❌ |
-| Docker | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| Kubernetes | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| 可观测性 | ⭐⭐ | ⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+| 能力       | Medusa     | Vendure    | BullMQ     | Trigger    | SigNoz     | OpenObserve |
+| ---------- | ---------- | ---------- | ---------- | ---------- | ---------- | ----------- |
+| TypeScript | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐       | ⭐          |
+| Redis      | ⭐⭐⭐⭐   | ⭐⭐⭐⭐   | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐         | ⭐          |
+| 高并发     | ⭐⭐⭐     | ⭐⭐⭐⭐   | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐         | ⭐          |
+| 数据一致性 | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐     | ⭐⭐⭐⭐   | ❌         | ❌          |
+| 幂等设计   | ⭐⭐⭐⭐   | ⭐⭐⭐⭐   | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ❌         | ❌          |
+| 分布式事务 | ⭐⭐⭐⭐   | ⭐⭐⭐⭐   | ⭐⭐       | ⭐⭐⭐⭐   | ❌         | ❌          |
+| MQ         | ⭐⭐⭐     | ⭐⭐⭐⭐   | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ❌         | ❌          |
+| Docker     | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐  |
+| Kubernetes | ⭐⭐⭐     | ⭐⭐⭐     | ⭐⭐⭐     | ⭐⭐⭐     | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐  |
+| 可观测性   | ⭐⭐       | ⭐⭐       | ⭐⭐       | ⭐⭐⭐⭐   | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐  |
 
 ---
 
@@ -340,17 +340,17 @@ Redis
 
 # 十、官方资源汇总
 
-| 名称 | 官方网站 | GitHub |
-|------|----------|---------|
-| Medusa | https://medusajs.com | https://github.com/medusajs/medusa |
-| Vendure | https://www.vendure.io | https://github.com/vendure-ecommerce/vendure |
-| BullMQ | https://docs.bullmq.io | https://github.com/taskforcesh/bullmq |
-| Trigger.dev | https://trigger.dev | https://github.com/triggerdotdev/trigger.dev |
-| Cal.com | https://cal.com | https://github.com/calcom/cal.com |
-| Unkey | https://unkey.com | https://github.com/unkeyed/unkey |
-| SigNoz | https://signoz.io | https://github.com/SigNoz/signoz |
-| OpenObserve | https://openobserve.ai | https://github.com/openobserve/openobserve |
-| Redis | https://redis.io | https://github.com/redis/redis |
+| 名称        | 官方网站               | GitHub                                       |
+| ----------- | ---------------------- | -------------------------------------------- |
+| Medusa      | https://medusajs.com   | https://github.com/medusajs/medusa           |
+| Vendure     | https://www.vendure.io | https://github.com/vendure-ecommerce/vendure |
+| BullMQ      | https://docs.bullmq.io | https://github.com/taskforcesh/bullmq        |
+| Trigger.dev | https://trigger.dev    | https://github.com/triggerdotdev/trigger.dev |
+| Cal.com     | https://cal.com        | https://github.com/calcom/cal.com            |
+| Unkey       | https://unkey.com      | https://github.com/unkeyed/unkey             |
+| SigNoz      | https://signoz.io      | https://github.com/SigNoz/signoz             |
+| OpenObserve | https://openobserve.ai | https://github.com/openobserve/openobserve   |
+| Redis       | https://redis.io       | https://github.com/redis/redis               |
 
 ---
 

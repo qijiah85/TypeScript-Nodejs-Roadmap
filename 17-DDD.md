@@ -18,18 +18,18 @@
 
 ### 1.2 DDD 核心概念
 
-| 概念 | 说明 |
-|------|------|
-| **领域（Domain）** | 业务领域，问题空间 |
-| **子域（Subdomain）** | 领域的细分 |
-| **限界上下文（Bounded Context）** | 领域模型的边界 |
-| **实体（Entity）** | 有唯一标识的对象 |
-| **值对象（Value Object）** | 没有唯一标识的对象 |
-| **聚合（Aggregate）** | 一组相关对象的集合 |
-| **聚合根（Aggregate Root）** | 聚合的入口点 |
-| **领域服务（Domain Service）** | 领域操作 |
-| **领域事件（Domain Event）** | 领域中发生的事件 |
-| **仓储（Repository）** | 数据访问接口 |
+| 概念                              | 说明               |
+| --------------------------------- | ------------------ |
+| **领域（Domain）**                | 业务领域，问题空间 |
+| **子域（Subdomain）**             | 领域的细分         |
+| **限界上下文（Bounded Context）** | 领域模型的边界     |
+| **实体（Entity）**                | 有唯一标识的对象   |
+| **值对象（Value Object）**        | 没有唯一标识的对象 |
+| **聚合（Aggregate）**             | 一组相关对象的集合 |
+| **聚合根（Aggregate Root）**      | 聚合的入口点       |
+| **领域服务（Domain Service）**    | 领域操作           |
+| **领域事件（Domain Event）**      | 领域中发生的事件   |
+| **仓储（Repository）**            | 数据访问接口       |
 
 ---
 
@@ -100,7 +100,7 @@ enum OrderStatus {
   PAID = 'paid',
   SHIPPED = 'shipped',
   COMPLETED = 'completed',
-  CANCELLED = 'cancelled'
+  CANCELLED = 'cancelled',
 }
 ```
 
@@ -194,8 +194,10 @@ class Order {
       throw new Error('Quantity must be positive');
     }
 
-    const existingItem = this._items.find((item) => item.productId === productId);
-    
+    const existingItem = this._items.find(
+      (item) => item.productId === productId,
+    );
+
     if (existingItem) {
       existingItem.increaseQuantity(quantity);
     } else {
@@ -208,7 +210,7 @@ class Order {
 
   removeItem(productId: string): void {
     const index = this._items.findIndex((item) => item.productId === productId);
-    
+
     if (index !== -1) {
       const item = this._items[index];
       this._totalAmount = this._totalAmount.subtract(item.totalPrice);
@@ -320,7 +322,10 @@ Order (聚合根)
 interface OrderService {
   createOrder(customerId: string, items: OrderItemDTO[]): Promise<Order>;
   cancelOrder(orderId: string): Promise<void>;
-  processPayment(orderId: string, paymentDetails: PaymentDetails): Promise<void>;
+  processPayment(
+    orderId: string,
+    paymentDetails: PaymentDetails,
+  ): Promise<void>;
 }
 
 class OrderServiceImpl implements OrderService {
@@ -328,7 +333,7 @@ class OrderServiceImpl implements OrderService {
     private readonly orderRepository: OrderRepository,
     private readonly productRepository: ProductRepository,
     private readonly customerRepository: CustomerRepository,
-    private readonly eventBus: EventBus
+    private readonly eventBus: EventBus,
   ) {}
 
   async createOrder(customerId: string, items: OrderItemDTO[]): Promise<Order> {
@@ -362,7 +367,7 @@ class OrderServiceImpl implements OrderService {
     await this.eventBus.publish('order.created', {
       orderId: order.id,
       customerId,
-      totalAmount: order.totalAmount.amount
+      totalAmount: order.totalAmount.amount,
     });
 
     return order;
@@ -380,7 +385,10 @@ class OrderServiceImpl implements OrderService {
     await this.eventBus.publish('order.cancelled', { orderId });
   }
 
-  async processPayment(orderId: string, paymentDetails: PaymentDetails): Promise<void> {
+  async processPayment(
+    orderId: string,
+    paymentDetails: PaymentDetails,
+  ): Promise<void> {
     const order = await this.orderRepository.findById(orderId);
     if (!order) {
       throw new Error('Order not found');
@@ -389,7 +397,7 @@ class OrderServiceImpl implements OrderService {
     // 调用外部支付服务
     const paymentResult = await this.paymentGateway.processPayment(
       paymentDetails,
-      order.totalAmount
+      order.totalAmount,
     );
 
     if (!paymentResult.success) {
@@ -435,7 +443,7 @@ class OrderCreatedEvent extends DomainEvent {
   constructor(
     public readonly orderId: string,
     public readonly customerId: string,
-    public readonly totalAmount: number
+    public readonly totalAmount: number,
   ) {
     super();
   }
@@ -492,13 +500,19 @@ class OrderCancelledEvent extends DomainEvent {
 // 事件总线
 interface EventBus {
   publish(event: DomainEvent): Promise<void>;
-  subscribe<T extends DomainEvent>(eventName: string, handler: (event: T) => Promise<void>): void;
+  subscribe<T extends DomainEvent>(
+    eventName: string,
+    handler: (event: T) => Promise<void>,
+  ): void;
 }
 
 class InMemoryEventBus implements EventBus {
   private handlers: Map<string, Function[]> = new Map();
 
-  subscribe<T extends DomainEvent>(eventName: string, handler: (event: T) => Promise<void>): void {
+  subscribe<T extends DomainEvent>(
+    eventName: string,
+    handler: (event: T) => Promise<void>,
+  ): void {
     if (!this.handlers.has(eventName)) {
       this.handlers.set(eventName, []);
     }
@@ -507,7 +521,7 @@ class InMemoryEventBus implements EventBus {
 
   async publish(event: DomainEvent): Promise<void> {
     const handlers = this.handlers.get(event.name) || [];
-    
+
     for (const handler of handlers) {
       try {
         await handler(event);
@@ -623,7 +637,7 @@ class PrismaOrderRepository implements OrderRepository {
   async findById(id: string): Promise<Order | null> {
     const orderData = await this.prisma.order.findUnique({
       where: { id },
-      include: { items: true }
+      include: { items: true },
     });
 
     if (!orderData) {
@@ -635,7 +649,7 @@ class PrismaOrderRepository implements OrderRepository {
 
   async findAll(): Promise<Order[]> {
     const ordersData = await this.prisma.order.findMany({
-      include: { items: true }
+      include: { items: true },
     });
 
     return ordersData.map(this.toDomain);
@@ -644,7 +658,7 @@ class PrismaOrderRepository implements OrderRepository {
   async findByCustomerId(customerId: string): Promise<Order[]> {
     const ordersData = await this.prisma.order.findMany({
       where: { customerId },
-      include: { items: true }
+      include: { items: true },
     });
 
     return ordersData.map(this.toDomain);
@@ -653,7 +667,7 @@ class PrismaOrderRepository implements OrderRepository {
   async findByStatus(status: OrderStatus): Promise<Order[]> {
     const ordersData = await this.prisma.order.findMany({
       where: { status },
-      include: { items: true }
+      include: { items: true },
     });
 
     return ordersData.map(this.toDomain);
@@ -661,28 +675,28 @@ class PrismaOrderRepository implements OrderRepository {
 
   async save(order: Order): Promise<void> {
     const data = this.toPersistence(order);
-    
+
     await this.prisma.order.upsert({
       where: { id: order.id },
       create: data,
-      update: data
+      update: data,
     });
   }
 
   async delete(order: Order): Promise<void> {
     await this.prisma.order.delete({
-      where: { id: order.id }
+      where: { id: order.id },
     });
   }
 
   private toDomain(orderData: OrderData): Order {
     const order = new Order(orderData.id, orderData.customerId);
-    
+
     orderData.items.forEach((item) => {
       order.addItem(
         item.productId,
         item.quantity,
-        new Money(item.price, 'CNY')
+        new Money(item.price, 'CNY'),
       );
     });
 
@@ -704,10 +718,10 @@ class PrismaOrderRepository implements OrderRepository {
           data: order.items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
-            price: item.price.amount
-          }))
-        }
-      }
+            price: item.price.amount,
+          })),
+        },
+      },
     };
   }
 }
@@ -791,17 +805,17 @@ class Order {
 class OrderService {
   async createOrder(customerId: string, items: OrderItemDTO[]) {
     const order = new Order(orderId, customerId);
-    
+
     for (const item of items) {
       const product = await this.productRepository.findById(item.productId);
-      
+
       // 直接修改产品库存（跨越聚合边界）
       product.decreaseStock(item.quantity); // ❌
       await this.productRepository.save(product);
-      
+
       order.addItem(item.productId, item.quantity, product.price);
     }
-    
+
     await this.orderRepository.save(order);
   }
 }
@@ -810,14 +824,14 @@ class OrderService {
 class OrderService {
   async createOrder(customerId: string, items: OrderItemDTO[]) {
     const order = new Order(orderId, customerId);
-    
+
     for (const item of items) {
       const product = await this.productRepository.findById(item.productId);
       order.addItem(item.productId, item.quantity, product.price);
     }
-    
+
     await this.orderRepository.save(order);
-    
+
     // 发布事件，由库存服务处理
     await this.eventBus.publish(new OrderCreatedEvent(order.id, items));
   }

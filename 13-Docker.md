@@ -213,7 +213,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - '3000:3000'
     environment:
       - NODE_ENV=production
       - DATABASE_URL=postgres://postgres:password@db:5432/mydb
@@ -311,11 +311,11 @@ docker network inspect app-network
 
 ### 5.2 网络类型
 
-| 类型 | 说明 |
-|------|------|
-| **bridge** | 默认网络，容器间可以通信 |
-| **host** | 共享宿主机网络 |
-| **none** | 无网络 |
+| 类型        | 说明                     |
+| ----------- | ------------------------ |
+| **bridge**  | 默认网络，容器间可以通信 |
+| **host**    | 共享宿主机网络           |
+| **none**    | 无网络                   |
 | **overlay** | 跨主机网络（用于 Swarm） |
 
 ```bash
@@ -480,12 +480,12 @@ docker pull localhost:5000/my-app:latest
 
 ### 9.1 Dockerfile 优化建议
 
-| 优化项 | 说明 |
-|--------|------|
-| **多阶段构建** | 使用多个 FROM 指令，最终阶段只包含运行所需文件 |
-| **镜像层缓存** | 变化少的指令（如 npm install）放在前面，利用缓存加速构建 |
-| **.dockerignore** | 排除 node_modules、.git、dist 等无关文件，减小构建上下文 |
-| **最小化基础镜像** | 使用 alpine 或 slim 版本，显著减小镜像体积 |
+| 优化项             | 说明                                                     |
+| ------------------ | -------------------------------------------------------- |
+| **多阶段构建**     | 使用多个 FROM 指令，最终阶段只包含运行所需文件           |
+| **镜像层缓存**     | 变化少的指令（如 npm install）放在前面，利用缓存加速构建 |
+| **.dockerignore**  | 排除 node_modules、.git、dist 等无关文件，减小构建上下文 |
+| **最小化基础镜像** | 使用 alpine 或 slim 版本，显著减小镜像体积               |
 
 ```dockerfile
 # 优化后的 Dockerfile 示例
@@ -517,11 +517,11 @@ CMD ["node", "dist/index.js"]
 
 ### 9.2 Node.js 容器化最佳实践
 
-| 实践项 | 说明 |
-|--------|------|
-| **生产 vs 开发镜像** | 生产镜像使用多阶段构建，开发镜像可包含源码和调试工具 |
-| **健康检查** | 添加 HEALTHCHECK 指令，便于容器编排平台监控和自动重启 |
-| **非 root 用户** | 使用 `USER node` 以非 root 身份运行应用，增强安全性 |
+| 实践项               | 说明                                                  |
+| -------------------- | ----------------------------------------------------- |
+| **生产 vs 开发镜像** | 生产镜像使用多阶段构建，开发镜像可包含源码和调试工具  |
+| **健康检查**         | 添加 HEALTHCHECK 指令，便于容器编排平台监控和自动重启 |
+| **非 root 用户**     | 使用 `USER node` 以非 root 身份运行应用，增强安全性   |
 
 ```dockerfile
 # 生产镜像
@@ -567,7 +567,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - '3000:3000'
     environment:
       - NODE_ENV=production
       - DATABASE_URL=postgres://postgres:password@db:5432/mydb
@@ -590,7 +590,15 @@ services:
         condition: on-failure
     # 健康检查
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      test:
+        [
+          'CMD',
+          'wget',
+          '--no-verbose',
+          '--tries=1',
+          '--spider',
+          'http://localhost:3000/health',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -599,17 +607,17 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 ```
 
 ### 9.4 镜像安全建议
 
-| 建议项 | 说明 |
-|--------|------|
-| **扫描工具** | 使用 Trivy、Clair 等工具扫描镜像中的已知漏洞 |
+| 建议项           | 说明                                         |
+| ---------------- | -------------------------------------------- |
+| **扫描工具**     | 使用 Trivy、Clair 等工具扫描镜像中的已知漏洞 |
 | **基础镜像选择** | 使用官方维护的基础镜像，优先选择 alpine 版本 |
-| **最小暴露面** | 仅暴露必要端口，删除不必要的系统工具包 |
+| **最小暴露面**   | 仅暴露必要端口，删除不必要的系统工具包       |
 
 ```bash
 # 使用 Trivy 扫描镜像
@@ -626,13 +634,13 @@ docker slim my-app:latest
 
 ### 9.5 常见 Docker 坑
 
-| 问题 | 原因 | 解决方案 |
-|------|------|----------|
-| **挂载路径无效** | Windows 路径格式不兼容 | 使用正斜杠或 `//` 前缀，如 `//c/Users/...` |
-| **权限问题** | 容器内 root 用户写入的文件，宿主机普通用户无法删除 | 使用 `USER node` 非 root 运行，或设置 UID/GID 映射 |
-| **Windows 换行符** | Windows 下文件使用 CRLF，导致 shell 脚本无法执行 | 在 `.gitattributes` 中设置 `*.sh text eol=lf` |
-| **挂载目录为空** | 宿主目录为空时 Docker 不会自动创建 | 先在宿主创建目录，或使用命名卷 |
-| **npm install 失败** | 容器网络问题或 npm 缓存 | 使用 `npm ci`，配置 npm 镜像源 |
+| 问题                 | 原因                                               | 解决方案                                           |
+| -------------------- | -------------------------------------------------- | -------------------------------------------------- |
+| **挂载路径无效**     | Windows 路径格式不兼容                             | 使用正斜杠或 `//` 前缀，如 `//c/Users/...`         |
+| **权限问题**         | 容器内 root 用户写入的文件，宿主机普通用户无法删除 | 使用 `USER node` 非 root 运行，或设置 UID/GID 映射 |
+| **Windows 换行符**   | Windows 下文件使用 CRLF，导致 shell 脚本无法执行   | 在 `.gitattributes` 中设置 `*.sh text eol=lf`      |
+| **挂载目录为空**     | 宿主目录为空时 Docker 不会自动创建                 | 先在宿主创建目录，或使用命名卷                     |
+| **npm install 失败** | 容器网络问题或 npm 缓存                            | 使用 `npm ci`，配置 npm 镜像源                     |
 
 ```dockerfile
 # 解决 Windows 换行符问题
@@ -696,13 +704,15 @@ RUN npm ci --only=production
 
 ### Q1: Docker 和虚拟机有什么区别？
 
-**A**: 
+**A**:
+
 - Docker 是容器化，共享宿主机内核，更轻量
 - 虚拟机是虚拟化，有独立内核，更隔离
 
 ### Q2: Dockerfile 中 CMD 和 ENTRYPOINT 有什么区别？
 
-**A**: 
+**A**:
+
 - CMD 可以被覆盖，ENTRYPOINT 不可被覆盖
 - ENTRYPOINT 定义主命令，CMD 定义默认参数
 

@@ -18,8 +18,8 @@
 // 基础条件类型
 type IsString<T> = T extends string ? true : false;
 
-type A = IsString<string>;  // true
-type B = IsString<number>;  // false
+type A = IsString<string>; // true
+type B = IsString<number>; // false
 type C = IsString<boolean>; // false
 ```
 
@@ -148,9 +148,7 @@ type UncapitalizeColor = Uncapitalize<CapitalizeColor>; // 'red' | 'green' | 'bl
 ```typescript
 // 深度只读
 type DeepReadonly<T> = {
-  readonly [P in keyof T]: T[P] extends object
-    ? DeepReadonly<T[P]>
-    : T[P];
+  readonly [P in keyof T]: T[P] extends object ? DeepReadonly<T[P]> : T[P];
 };
 
 interface User {
@@ -224,20 +222,20 @@ class Greeter {
 function format(formatString: string) {
   return function (target: any, propertyKey: string) {
     let value: string;
-    
+
     const getter = function () {
       return value;
     };
-    
+
     const setter = function (newVal: string) {
       value = formatString.replace('{value}', newVal);
     };
-    
+
     Object.defineProperty(target, propertyKey, {
       get: getter,
       set: setter,
       enumerable: true,
-      configurable: true
+      configurable: true,
     });
   };
 }
@@ -245,7 +243,7 @@ function format(formatString: string) {
 class User {
   @format('User: {value}')
   name: string;
-  
+
   constructor(name: string) {
     this.name = name;
   }
@@ -260,14 +258,14 @@ console.log(user.name); // 'User: Alice'
 ```typescript
 function log(target: any, propertyKey: string, descriptor: PropertyDescriptor) {
   const originalMethod = descriptor.value;
-  
+
   descriptor.value = function (...args: any[]) {
     console.log(`Calling ${propertyKey} with args:`, args);
     const result = originalMethod.apply(this, args);
     console.log(`Result:`, result);
     return result;
   };
-  
+
   return descriptor;
 }
 
@@ -361,9 +359,9 @@ declare module 'jquery' {
     on(event: string, handler: () => void): JQuery;
     // ...
   }
-  
+
   function $(selector: string): JQuery;
-  
+
   export = $;
 }
 ```
@@ -521,9 +519,7 @@ dogHandler = animalHandler; // OK：逆变
 
 ```typescript
 // 深度展开
-type DeepFlatten<T> = T extends Array<infer U>
-  ? DeepFlatten<U>
-  : T;
+type DeepFlatten<T> = T extends Array<infer U> ? DeepFlatten<U> : T;
 
 type A = DeepFlatten<number[][]>; // number
 type B = DeepFlatten<number[][][]>; // number
@@ -575,13 +571,17 @@ type A = Distribute<number | string, number | string | boolean>; // boolean
 ```typescript
 // 可变元组类型：在类型层面操作元组
 type Push<T extends any[], V> = [...T, V];
-type Pop<T extends any[]> = T extends [...infer Rest, infer Last] ? Rest : never;
-type Shift<T extends any[]> = T extends [infer First, ...infer Rest] ? Rest : never;
+type Pop<T extends any[]> = T extends [...infer Rest, infer Last]
+  ? Rest
+  : never;
+type Shift<T extends any[]> = T extends [infer First, ...infer Rest]
+  ? Rest
+  : never;
 type Unshift<T extends any[], V> = [V, ...T];
 
-type T1 = Push<[1, 2], 3>;    // [1, 2, 3]
-type T2 = Pop<[1, 2, 3]>;     // [1, 2]
-type T3 = Shift<[1, 2, 3]>;   // [2, 3]
+type T1 = Push<[1, 2], 3>; // [1, 2, 3]
+type T2 = Pop<[1, 2, 3]>; // [1, 2]
+type T3 = Shift<[1, 2, 3]>; // [2, 3]
 type T4 = Unshift<[1, 2], 0>; // [0, 1, 2]
 
 // 反转元组类型
@@ -653,13 +653,13 @@ type Combined = Concat<[1, 2], ['a', 'b']>; // [1, 2, 'a', 'b']
 
 ### 8.4 构建工具集成
 
-| 工具 | 特点 | 适用场景 |
-|------|------|----------|
-| `tsc` | 官方编译器，零配置 | 小型项目 |
-| `ts-node` | 直接运行 TS 文件 | 开发/脚本 |
-| `tsup` | 基于 esbuild 的打包器 | 库/工具发布 |
-| `vite` | 基于 esbuild 的构建工具 | Web 应用 |
-| `Babel` | 插件化编译 | 自定义转换需求 |
+| 工具      | 特点                    | 适用场景       |
+| --------- | ----------------------- | -------------- |
+| `tsc`     | 官方编译器，零配置      | 小型项目       |
+| `ts-node` | 直接运行 TS 文件        | 开发/脚本      |
+| `tsup`    | 基于 esbuild 的打包器   | 库/工具发布    |
+| `vite`    | 基于 esbuild 的构建工具 | Web 应用       |
+| `Babel`   | 插件化编译              | 自定义转换需求 |
 
 ---
 
@@ -724,13 +724,13 @@ type SimpleType<T> = {
 
 装饰器在以下场景中特别有价值：
 
-| 场景 | 示例 | 说明 |
-|------|------|------|
-| 日志记录 | `@log` | 自动记录方法调用参数和返回值 |
-| 权限校验 | `@Roles('admin')` | 在方法执行前检查用户角色 |
-| 缓存 | `@Cache(60)` | 缓存方法返回值，避免重复计算 |
-| 参数验证 | `@Validate()` | 自动验证方法参数是否符合预期 |
-| 事务管理 | `@Transactional()` | 确保方法在数据库事务中执行 |
+| 场景     | 示例               | 说明                         |
+| -------- | ------------------ | ---------------------------- |
+| 日志记录 | `@log`             | 自动记录方法调用参数和返回值 |
+| 权限校验 | `@Roles('admin')`  | 在方法执行前检查用户角色     |
+| 缓存     | `@Cache(60)`       | 缓存方法返回值，避免重复计算 |
+| 参数验证 | `@Validate()`      | 自动验证方法参数是否符合预期 |
+| 事务管理 | `@Transactional()` | 确保方法在数据库事务中执行   |
 
 > **💡 提示**：NestJS 框架大量使用装饰器实现路由、依赖注入、守卫、拦截器等功能。学习装饰器是掌握 NestJS 的基础。
 
@@ -739,13 +739,15 @@ type SimpleType<T> = {
 ```typescript
 // ✅ 合理使用：工具类型库
 type Nullable<T> = T | null;
-type Optional<T, K extends keyof T = keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+type Optional<T, K extends keyof T = keyof T> = Omit<T, K> &
+  Partial<Pick<T, K>>;
 
 // ❌ 过度使用：复杂类型映射影响可读性
 // 如果类型超过 3 层嵌套或逻辑过于复杂，考虑使用简单的类型断言替代
 ```
 
 **判断标准**：
+
 - 类型是否在多处复用？→ 适合抽象为工具类型
 - 类型逻辑是否易于理解？→ 保持简洁
 - 类型是否影响运行时性能？→ 类型操作仅在编译时进行，不影响运行时
@@ -769,6 +771,7 @@ type Optional<T, K extends keyof T = keyof T> = Omit<T, K> & Partial<Pick<T, K>>
 ```
 
 **配套运行时配置**（确保编译和运行时路径一致）：
+
 - Node.js 环境：使用 `tsconfig-paths` 注册
 - Vite 环境：使用 `vite-tsconfig-paths` 插件
 - NestJS 环境：使用 `@nestjs/config` + `paths` 配置
@@ -795,6 +798,7 @@ type Optional<T, K extends keyof T = keyof T> = Omit<T, K> & Partial<Pick<T, K>>
 ### Q3: 装饰器有哪些类型？它们的作用是什么？
 
 **A**: 装饰器有四种类型：
+
 - 类装饰器：修饰类
 - 属性装饰器：修饰属性
 - 方法装饰器：修饰方法

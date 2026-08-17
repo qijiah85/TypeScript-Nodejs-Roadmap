@@ -61,7 +61,7 @@ import { createClient } from 'redis';
 
 // 创建客户端
 const client = createClient({
-  url: 'redis://localhost:6379'
+  url: 'redis://localhost:6379',
 });
 
 // 连接
@@ -266,11 +266,9 @@ const latest = await client.xRevRange('orders', '+', '-', { COUNT: 1 });
 await client.xGroupCreate('orders', 'group1', '0');
 
 // 消费者读取消息
-const consumerMessages = await client.xReadGroup(
-  'group1',
-  'consumer1',
-  [{ key: 'orders', id: '>' }]
-);
+const consumerMessages = await client.xReadGroup('group1', 'consumer1', [
+  { key: 'orders', id: '>' },
+]);
 
 // 确认消息
 await client.xAck('orders', 'group1', ['1640995200000-0']);
@@ -288,26 +286,26 @@ await client.xAck('orders', 'group1', ['1640995200000-0']);
 // 解决方案：缓存空值
 async function getUserById(id: string) {
   const cacheKey = `user:${id}`;
-  
+
   // 先查缓存
   const cachedUser = await client.get(cacheKey);
-  
+
   if (cachedUser) {
     if (cachedUser === 'null') {
       return null; // 返回空值
     }
     return JSON.parse(cachedUser);
   }
-  
+
   // 查数据库
   const user = await database.getUser(id);
-  
+
   if (!user) {
     // 缓存空值，设置较短过期时间
     await client.setEx(cacheKey, 60, 'null');
     return null;
   }
-  
+
   // 缓存用户数据
   await client.setEx(cacheKey, 3600, JSON.stringify(user));
   return user;
@@ -323,33 +321,33 @@ async function getUserById(id: string) {
 async function getUserByIdWithLock(id: string) {
   const cacheKey = `user:${id}`;
   const lockKey = `lock:user:${id}`;
-  
+
   // 先查缓存
   const cachedUser = await client.get(cacheKey);
   if (cachedUser) {
     return JSON.parse(cachedUser);
   }
-  
+
   // 获取锁
   const lock = await client.set(lockKey, '1', {
     NX: true,
-    EX: 5 // 锁过期时间 5 秒
+    EX: 5, // 锁过期时间 5 秒
   });
-  
+
   if (!lock) {
     // 等待其他进程缓存数据
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
     return getUserByIdWithLock(id);
   }
-  
+
   try {
     // 查数据库
     const user = await database.getUser(id);
-    
+
     if (user) {
       await client.setEx(cacheKey, 3600, JSON.stringify(user));
     }
-    
+
     return user;
   } finally {
     // 释放锁
@@ -374,29 +372,29 @@ async function cacheUser(user: User) {
 // 解决方案：多级缓存
 async function getUserByIdWithMultiCache(id: string) {
   const localCacheKey = `user:${id}`;
-  
+
   // 先查本地缓存（进程内存）
   if (localCache.has(localCacheKey)) {
     return localCache.get(localCacheKey);
   }
-  
+
   // 查 Redis 缓存
   const cachedUser = await client.get(localCacheKey);
   if (cachedUser) {
     localCache.set(localCacheKey, JSON.parse(cachedUser));
     return JSON.parse(cachedUser);
   }
-  
+
   // 查数据库
   const user = await database.getUser(id);
-  
+
   if (user) {
     // 写入 Redis
     await client.setEx(localCacheKey, 3600, JSON.stringify(user));
     // 写入本地缓存（设置较短过期时间）
     localCache.set(localCacheKey, user, 60);
   }
-  
+
   return user;
 }
 ```
@@ -418,7 +416,7 @@ const script = `
 
 const result = await client.eval(script, {
   keys: ['test'],
-  args: ['hello']
+  args: ['hello'],
 });
 
 console.log(result); // 'hello'
@@ -444,7 +442,7 @@ const incrementScript = `
 
 const result = await client.eval(incrementScript, {
   keys: ['counter'],
-  args: ['5']
+  args: ['5'],
 });
 ```
 
@@ -476,7 +474,7 @@ const rateLimitScript = `
 
 const allowed = await client.eval(rateLimitScript, {
   keys: ['rate:limit:user1'],
-  args: ['10', '1', Date.now().toString()]
+  args: ['10', '1', Date.now().toString()],
 });
 
 if (allowed === 1) {
@@ -493,12 +491,15 @@ if (allowed === 1) {
 ### 6.1 基本锁
 
 ```typescript
-async function acquireLock(key: string, expireTime: number = 30000): Promise<boolean> {
+async function acquireLock(
+  key: string,
+  expireTime: number = 30000,
+): Promise<boolean> {
   const result = await client.set(key, '1', {
     NX: true, // 只在键不存在时设置
-    EX: expireTime // 自动过期时间（毫秒）
+    EX: expireTime, // 自动过期时间（毫秒）
   });
-  
+
   return result === 'OK';
 }
 
@@ -527,24 +528,24 @@ if (await acquireLock(lockKey)) {
 async function acquireLockWithTimeout(
   key: string,
   expireTime: number = 30000,
-  timeout: number = 10000
+  timeout: number = 10000,
 ): Promise<boolean> {
   const startTime = Date.now();
-  
+
   while (Date.now() - startTime < timeout) {
     const result = await client.set(key, '1', {
       NX: true,
-      EX: expireTime
+      EX: expireTime,
     });
-    
+
     if (result === 'OK') {
       return true;
     }
-    
+
     // 等待一段时间后重试
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  
+
   return false;
 }
 ```
@@ -556,24 +557,27 @@ async function acquireLockWithTimeout(
 const clients = [
   createClient({ url: 'redis://localhost:6379' }),
   createClient({ url: 'redis://localhost:6380' }),
-  createClient({ url: 'redis://localhost:6381' })
+  createClient({ url: 'redis://localhost:6381' }),
 ];
 
-async function acquireRedlock(key: string, expireTime: number): Promise<boolean> {
+async function acquireRedlock(
+  key: string,
+  expireTime: number,
+): Promise<boolean> {
   const quorum = Math.floor(clients.length / 2) + 1;
   let acquired = 0;
-  
+
   for (const client of clients) {
     const result = await client.set(key, '1', {
       NX: true,
-      EX: expireTime
+      EX: expireTime,
     });
-    
+
     if (result === 'OK') {
       acquired++;
     }
   }
-  
+
   return acquired >= quorum;
 }
 ```
@@ -585,17 +589,21 @@ async function acquireRedlock(key: string, expireTime: number): Promise<boolean>
 ### 7.1 固定窗口限流
 
 ```typescript
-async function isRateLimited(key: string, limit: number, windowMs: number): Promise<boolean> {
+async function isRateLimited(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
   const currentWindow = Math.floor(Date.now() / windowMs);
   const cacheKey = `${key}:${currentWindow}`;
-  
+
   const count = await client.incr(cacheKey);
-  
+
   if (count === 1) {
     // 设置窗口过期时间
     await client.expire(cacheKey, windowMs / 1000);
   }
-  
+
   return count > limit;
 }
 
@@ -615,23 +623,23 @@ if (limited) {
 async function isSlidingWindowLimited(
   key: string,
   limit: number,
-  windowMs: number
+  windowMs: number,
 ): Promise<boolean> {
   const now = Date.now();
   const windowStart = now - windowMs;
-  
+
   // 使用 ZSet 存储请求时间戳
   await client.zAdd(key, { score: now, value: now.toString() });
-  
+
   // 删除窗口外的请求
   await client.zRemRangeByScore(key, '-inf', windowStart);
-  
+
   // 获取窗口内的请求数量
   const count = await client.zCard(key);
-  
+
   // 设置过期时间
   await client.expire(key, windowMs / 1000 + 1);
-  
+
   return count > limit;
 }
 ```
@@ -642,30 +650,30 @@ async function isSlidingWindowLimited(
 async function isTokenBucketLimited(
   key: string,
   maxTokens: number,
-  rate: number // 每秒生成的令牌数
+  rate: number, // 每秒生成的令牌数
 ): Promise<boolean> {
   const now = Date.now();
   const tokensKey = `${key}:tokens`;
   const lastTimeKey = `${key}:last_time`;
-  
+
   // 获取当前令牌数和上次时间
   const [tokens, lastTime] = await Promise.all([
     client.get(tokensKey),
-    client.get(lastTimeKey)
+    client.get(lastTimeKey),
   ]);
-  
+
   const currentTokens = parseFloat(tokens || maxTokens.toString());
   const lastTimestamp = parseInt(lastTime || '0');
-  
+
   // 计算生成的新令牌数
   const elapsed = (now - lastTimestamp) / 1000;
   const newTokens = Math.min(maxTokens, currentTokens + elapsed * rate);
-  
+
   if (newTokens >= 1) {
     // 消耗一个令牌
     await Promise.all([
       client.set(tokensKey, (newTokens - 1).toString()),
-      client.set(lastTimeKey, now.toString())
+      client.set(lastTimeKey, now.toString()),
     ]);
     return false; // 允许请求
   } else {
@@ -692,10 +700,13 @@ subscriber.subscribe('notifications', (message) => {
 const publisher = createClient({ url: 'redis://localhost:6379' });
 await publisher.connect();
 
-await publisher.publish('notifications', JSON.stringify({
-  type: 'order_created',
-  orderId: '123'
-}));
+await publisher.publish(
+  'notifications',
+  JSON.stringify({
+    type: 'order_created',
+    orderId: '123',
+  }),
+);
 ```
 
 ---
@@ -762,12 +773,12 @@ redis-cli --cluster create 192.168.1.1:6379 192.168.1.2:6379 ...
 
 ### 11.1 缓存策略选择
 
-| 策略 | 描述 | 优点 | 缺点 | 适用场景 |
-|------|------|------|------|---------|
-| Cache Aside | 应用先查缓存，未命中再查数据库 | 实现简单，缓存与数据库分离 | 数据可能不一致 | 读多写少的场景 |
-| Write Through | 写操作同时写缓存和数据库 | 数据一致性高 | 写延迟增加 | 写操作重要的场景 |
-| Write Behind | 先写缓存，异步写数据库 | 写性能高 | 可能丢失数据 | 允许短暂不一致的场景 |
-| Read Through | 缓存层负责加载数据 | 应用无需关心缓存 | 增加缓存层复杂度 | 第三方缓存中间件 |
+| 策略          | 描述                           | 优点                       | 缺点             | 适用场景             |
+| ------------- | ------------------------------ | -------------------------- | ---------------- | -------------------- |
+| Cache Aside   | 应用先查缓存，未命中再查数据库 | 实现简单，缓存与数据库分离 | 数据可能不一致   | 读多写少的场景       |
+| Write Through | 写操作同时写缓存和数据库       | 数据一致性高               | 写延迟增加       | 写操作重要的场景     |
+| Write Behind  | 先写缓存，异步写数据库         | 写性能高                   | 可能丢失数据     | 允许短暂不一致的场景 |
+| Read Through  | 缓存层负责加载数据             | 应用无需关心缓存           | 增加缓存层复杂度 | 第三方缓存中间件     |
 
 **Cache Aside 模式实现：**
 
@@ -795,11 +806,11 @@ async function getUserCacheAside(id: string) {
 
 ### 11.2 缓存穿透/击穿/雪崩解决方案汇总
 
-| 问题 | 原因 | 解决方案 | 实现复杂度 |
-|------|------|---------|-----------|
-| 缓存穿透 | 查询不存在的数据 | 缓存空值 + 布隆过滤器 | 低/高 |
-| 缓存击穿 | 热点数据过期 | 互斥锁 + 永不过期 | 中 |
-| 缓存雪崩 | 大量缓存同时过期 | 随机过期 + 多级缓存 + 熔断降级 | 中 |
+| 问题     | 原因             | 解决方案                       | 实现复杂度 |
+| -------- | ---------------- | ------------------------------ | ---------- |
+| 缓存穿透 | 查询不存在的数据 | 缓存空值 + 布隆过滤器          | 低/高      |
+| 缓存击穿 | 热点数据过期     | 互斥锁 + 永不过期              | 中         |
+| 缓存雪崩 | 大量缓存同时过期 | 随机过期 + 多级缓存 + 熔断降级 | 中         |
 
 **综合解决方案示例：**
 
@@ -819,7 +830,7 @@ async function robustGet(key: string, fetchFn: () => Promise<any>) {
 
   if (!locked) {
     // 等待重试
-    await new Promise(r => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 50));
     return robustGet(key, fetchFn);
   }
 
@@ -845,15 +856,15 @@ async function robustGet(key: string, fetchFn: () => Promise<any>) {
 
 ### 11.3 Redis 持久化选择
 
-| 特性 | RDB | AOF |
-|------|-----|-----|
-| 工作方式 | 定时快照 | 追加写日志 |
+| 特性     | RDB                | AOF               |
+| -------- | ------------------ | ----------------- |
+| 工作方式 | 定时快照           | 追加写日志        |
 | 数据丢失 | 可能丢失数分钟数据 | 最多丢失 1 秒数据 |
-| 文件大小 | 小（压缩二进制） | 大（所有写命令） |
-| 恢复速度 | 快 | 慢 |
-| 性能影响 | 低 | 中 |
-| 数据安全 | 较差 | 较好 |
-| 适用场景 | 备份、冷恢复 | 数据安全要求高 |
+| 文件大小 | 小（压缩二进制）   | 大（所有写命令）  |
+| 恢复速度 | 快                 | 慢                |
+| 性能影响 | 低                 | 中                |
+| 数据安全 | 较差               | 较好              |
+| 适用场景 | 备份、冷恢复       | 数据安全要求高    |
 
 **推荐配置：**
 
@@ -889,7 +900,7 @@ async function acquireLockBad(key: string) {
 async function acquireLock(key: string, identifier: string, timeout: number) {
   const result = await client.set(key, identifier, {
     NX: true,
-    PX: timeout
+    PX: timeout,
   });
   return result === 'OK';
 }
@@ -903,7 +914,7 @@ const lockTimers = new Map<string, NodeJS.Timeout>();
 async function acquireLockWithRenewal(
   key: string,
   identifier: string,
-  timeout: number = 30000
+  timeout: number = 30000,
 ) {
   const acquired = await acquireLock(key, identifier, timeout);
   if (!acquired) return false;
@@ -958,15 +969,15 @@ maxmemory-policy allkeys-lru
 
 **淘汰策略选择：**
 
-| 策略 | 描述 | 适用场景 |
-|------|------|---------|
-| noeviction | 不淘汰，写入报错 | 不允许丢失数据的场景 |
-| allkeys-lru | 淘汰最近最少使用的 key | 通用缓存场景 |
-| allkeys-lfu | 淘汰最不经常使用的 key | 访问频率差异大 |
-| volatile-lru | 只淘汰设置了过期时间的 key | 混合持久化场景 |
-| volatile-lfu | 只淘汰设置了过期时间的 key | 需要保留重要数据 |
-| volatile-random | 随机淘汰带过期时间的 key | 简单场景 |
-| volatile-ttl | 淘汰剩余存活时间最短的 key | TTL 敏感数据 |
+| 策略            | 描述                       | 适用场景             |
+| --------------- | -------------------------- | -------------------- |
+| noeviction      | 不淘汰，写入报错           | 不允许丢失数据的场景 |
+| allkeys-lru     | 淘汰最近最少使用的 key     | 通用缓存场景         |
+| allkeys-lfu     | 淘汰最不经常使用的 key     | 访问频率差异大       |
+| volatile-lru    | 只淘汰设置了过期时间的 key | 混合持久化场景       |
+| volatile-lfu    | 只淘汰设置了过期时间的 key | 需要保留重要数据     |
+| volatile-random | 随机淘汰带过期时间的 key   | 简单场景             |
+| volatile-ttl    | 淘汰剩余存活时间最短的 key | TTL 敏感数据         |
 
 **内存监控：**
 
@@ -1008,7 +1019,7 @@ async function updateUserOptimized(user: User) {
 async function updateUserDoubleDelete(user: User) {
   await client.del(`user:${user.id}`);
   await database.update(user);
-  
+
   // 延迟删除，防止并发问题
   setTimeout(async () => {
     await client.del(`user:${user.id}`);
@@ -1045,7 +1056,8 @@ async function cacheDataWithExpire(key: string, data: any, expireTime: number) {
 
 ### Q2: 什么是缓存穿透、缓存击穿、缓存雪崩？如何解决？
 
-**A**: 
+**A**:
+
 - 缓存穿透：查询不存在的数据 → 缓存空值
 - 缓存击穿：热点数据过期 → 互斥锁
 - 缓存雪崩：大量缓存同时过期 → 随机过期时间、多级缓存
