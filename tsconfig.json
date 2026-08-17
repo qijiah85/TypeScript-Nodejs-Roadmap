@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": [
+    "examples/async/**/*.ts",
+    "examples/redis/**/*.ts",
+    "examples/express/**/*.ts",
+    "examples/bullmq/**/*.ts",
+    "examples/node-advanced/**/*.ts",
+    "examples/node-basic/**/*.ts",
+    "examples/testing/**/*.ts"
+  ],
+  "exclude": ["node_modules", "**/dist"]
+}
