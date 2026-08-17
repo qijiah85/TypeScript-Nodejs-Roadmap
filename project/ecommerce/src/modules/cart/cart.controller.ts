@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+} from '@nestjs/common';
 import { CartService } from './cart.service';
 import { AddToCartDto } from './dto/add-to-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
@@ -27,7 +36,7 @@ export class CartController {
   async updateCartItem(
     @GetUser() user: User,
     @Param('id') id: string,
-    @Body() dto: UpdateCartDto
+    @Body() dto: UpdateCartDto,
   ) {
     return this.cartService.updateCartItem(user.id, id, dto.quantity);
   }

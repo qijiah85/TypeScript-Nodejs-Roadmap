@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Put, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { OrderService } from './order.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -20,9 +29,13 @@ export class OrderController {
   async getOrders(
     @GetUser() user: User,
     @Query('page') page: string = '1',
-    @Query('limit') limit: string = '10'
+    @Query('limit') limit: string = '10',
   ) {
-    return this.orderService.getOrders(user.id, parseInt(page), parseInt(limit));
+    return this.orderService.getOrders(
+      user.id,
+      parseInt(page),
+      parseInt(limit),
+    );
   }
 
   @UseGuards(JwtAuthGuard)

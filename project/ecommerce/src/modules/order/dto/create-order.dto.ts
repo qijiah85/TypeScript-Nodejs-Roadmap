@@ -1,5 +1,13 @@
-import { IsString, IsNotEmpty, IsArray, ValidateNested, IsNumber } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsArray,
+  ValidateNested,
+  IsNumber,
+  IsEnum,
+} from 'class-validator';
 import { Type } from 'class-transformer';
+import { PaymentMethod } from '@prisma/client';
 
 class OrderItemDto {
   @IsString()
@@ -25,7 +33,7 @@ export class CreateOrderDto {
   @IsNotEmpty()
   shippingAddress: string;
 
-  @IsString()
+  @IsEnum(PaymentMethod)
   @IsNotEmpty()
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
 }

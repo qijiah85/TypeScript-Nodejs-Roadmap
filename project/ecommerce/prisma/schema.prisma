@@ -23,6 +23,9 @@ model User {
   favorites     Favorite[]
   cartItems     CartItem[]
   reviews       Review[]
+
+  @@index([status])
+  @@index([createdAt])
 }
 
 enum Role {
@@ -61,6 +64,13 @@ model Product {
   variants    ProductVariant[]
   reviews     Review[]
   orderItems  OrderItem[]
+  cartItems   CartItem[]
+  favorites   Favorite[]
+
+  @@index([category])
+  @@index([status])
+  @@index([price])
+  @@index([createdAt])
 }
 
 enum ProductStatus {
@@ -77,6 +87,8 @@ model ProductVariant {
   price     Decimal @db.Decimal(10, 2)
   stock     Int     @default(0)
   product   Product @relation(fields: [productId], references: [id])
+
+  @@index([sku])
 }
 
 model Order {
@@ -91,6 +103,11 @@ model Order {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   user            User          @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
 }
 
 enum OrderStatus {
@@ -123,6 +140,8 @@ model OrderItem {
   price     Decimal @db.Decimal(10, 2)
   order     Order   @relation(fields: [orderId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
 }
 
 model CartItem {
@@ -132,6 +151,8 @@ model CartItem {
   quantity  Int
   user      User    @relation(fields: [userId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
 }
 
 model Favorite {
@@ -140,6 +161,8 @@ model Favorite {
   productId String
   user      User    @relation(fields: [userId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
 }
 
 model Review {
@@ -151,4 +174,7 @@ model Review {
   createdAt DateTime @default(now())
   user      User    @relation(fields: [userId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([userId])
 }

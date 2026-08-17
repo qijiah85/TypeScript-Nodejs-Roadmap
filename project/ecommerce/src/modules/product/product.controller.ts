@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ProductService } from './product.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -12,12 +22,12 @@ export class ProductController {
   async getProducts(
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
-    @Query('category') category?: string
+    @Query('category') category?: string,
   ) {
     return this.productService.getProducts(
       parseInt(page),
       parseInt(limit),
-      category
+      category,
     );
   }
 
@@ -34,10 +44,7 @@ export class ProductController {
 
   @UseGuards(JwtAuthGuard)
   @Put(':id')
-  async updateProduct(
-    @Param('id') id: string,
-    @Body() dto: UpdateProductDto
-  ) {
+  async updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.productService.updateProduct(id, dto);
   }
 

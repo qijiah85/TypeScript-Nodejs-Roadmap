@@ -9,13 +9,13 @@ export class CartService {
 
   async addToCart(userId: string, dto: AddToCartDto): Promise<CartItem> {
     const existingItem = await this.prisma.cartItem.findFirst({
-      where: { userId, productId: dto.productId }
+      where: { userId, productId: dto.productId },
     });
 
     if (existingItem) {
       return this.prisma.cartItem.update({
         where: { id: existingItem.id },
-        data: { quantity: existingItem.quantity + dto.quantity }
+        data: { quantity: existingItem.quantity + dto.quantity },
       });
     }
 
@@ -23,21 +23,25 @@ export class CartService {
       data: {
         userId,
         productId: dto.productId,
-        quantity: dto.quantity
-      }
+        quantity: dto.quantity,
+      },
     });
   }
 
   async getCart(userId: string): Promise<CartItem[]> {
     return this.prisma.cartItem.findMany({
       where: { userId },
-      include: { product: true }
+      include: { product: true },
     });
   }
 
-  async updateCartItem(userId: string, itemId: string, quantity: number): Promise<CartItem> {
+  async updateCartItem(
+    userId: string,
+    itemId: string,
+    quantity: number,
+  ): Promise<CartItem> {
     const item = await this.prisma.cartItem.findUnique({
-      where: { id: itemId }
+      where: { id: itemId },
     });
 
     if (!item || item.userId !== userId) {
@@ -46,13 +50,13 @@ export class CartService {
 
     return this.prisma.cartItem.update({
       where: { id: itemId },
-      data: { quantity }
+      data: { quantity },
     });
   }
 
   async removeFromCart(userId: string, itemId: string): Promise<void> {
     const item = await this.prisma.cartItem.findUnique({
-      where: { id: itemId }
+      where: { id: itemId },
     });
 
     if (!item || item.userId !== userId) {
@@ -60,13 +64,13 @@ export class CartService {
     }
 
     await this.prisma.cartItem.delete({
-      where: { id: itemId }
+      where: { id: itemId },
     });
   }
 
   async clearCart(userId: string): Promise<void> {
     await this.prisma.cartItem.deleteMany({
-      where: { userId }
+      where: { userId },
     });
   }
 }

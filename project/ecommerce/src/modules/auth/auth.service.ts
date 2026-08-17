@@ -9,7 +9,7 @@ import * as bcrypt from 'bcrypt';
 export class AuthService {
   constructor(
     private readonly userService: UserService,
-    private readonly jwtService: JwtService
+    private readonly jwtService: JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -17,7 +17,7 @@ export class AuthService {
 
     const user = await this.userService.createUser({
       ...dto,
-      password: hashedPassword
+      password: hashedPassword,
     });
 
     const token = this.jwtService.sign({ userId: user.id });

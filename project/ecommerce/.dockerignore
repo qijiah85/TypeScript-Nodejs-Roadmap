@@ -1,0 +1,42 @@
+# Dependencies
+node_modules
+npm-debug.log*
+
+# Build output
+dist
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Documentation
+*.md
+LICENSE
+
+# Tests
+test
+**/*.spec.ts
+**/*.e2e-spec.ts
+jest.config.js
+jest-e2e.config.js
+coverage
+
+# OS
+.DS_Store
+Thumbs.db

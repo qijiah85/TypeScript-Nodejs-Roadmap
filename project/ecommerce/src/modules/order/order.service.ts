@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Order, OrderStatus } from '@prisma/client';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -11,7 +15,7 @@ export class OrderService {
     // 验证库存
     for (const item of dto.items) {
       const product = await this.prisma.product.findUnique({
-        where: { id: item.productId }
+        where: { id: item.productId },
       });
 
       if (!product) {
@@ -19,7 +23,9 @@ export class OrderService {
       }
 
       if (product.stock < item.quantity) {
-        throw new BadRequestException(`Insufficient stock for product ${item.productId}`);
+        throw new BadRequestException(
+          `Insufficient stock for product ${item.productId}`,
+        );
       }
     }
 
@@ -31,37 +37,44 @@ export class OrderService {
           create: dto.items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
-            price: item.price
-          }))
+            price: item.price,
+          })),
         },
-        totalAmount: dto.items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        totalAmount: dto.items.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0,
+        ),
         shippingAddress: dto.shippingAddress,
-        paymentMethod: dto.paymentMethod
+        paymentMethod: dto.paymentMethod,
       },
-      include: { items: true }
+      include: { items: true },
     });
 
     // 扣减库存
     for (const item of dto.items) {
       await this.prisma.product.update({
         where: { id: item.productId },
-        data: { stock: { decrement: item.quantity } }
+        data: { stock: { decrement: item.quantity } },
       });
     }
 
     return order;
   }
 
-  async getOrders(userId: string, page: number, limit: number): Promise<{ orders: Order[]; total: number }> {
+  async getOrders(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ orders: Order[]; total: number }> {
     const [orders, total] = await Promise.all([
       this.prisma.order.findMany({
         where: { userId },
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: { items: true }
+        include: { items: true },
       }),
-      this.prisma.order.count({ where: { userId } })
+      this.prisma.order.count({ where: { userId } }),
     ]);
 
     return { orders, total };
@@ -70,7 +83,7 @@ export class OrderService {
   async getOrderById(userId: string, orderId: string): Promise<Order> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { items: true }
+      include: { items: true },
     });
 
     if (!order) {
@@ -93,7 +106,7 @@ export class OrderService {
 
     return this.prisma.order.update({
       where: { id: orderId },
-      data: { status: OrderStatus.CANCELLED }
+      data: { status: OrderStatus.CANCELLED },
     });
   }
 }

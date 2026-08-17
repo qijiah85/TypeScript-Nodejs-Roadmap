@@ -10,14 +10,14 @@ export class ProductService {
 
   async createProduct(dto: CreateProductDto): Promise<Product> {
     return this.prisma.product.create({
-      data: dto
+      data: dto,
     });
   }
 
   async getProducts(
     page: number,
     limit: number,
-    category?: string
+    category?: string,
   ): Promise<{ products: Product[]; total: number }> {
     const where = category ? { category } : {};
 
@@ -26,9 +26,9 @@ export class ProductService {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.product.count({ where })
+      this.prisma.product.count({ where }),
     ]);
 
     return { products, total };
@@ -37,7 +37,7 @@ export class ProductService {
   async getProductById(id: string): Promise<Product> {
     const product = await this.prisma.product.findUnique({
       where: { id },
-      include: { reviews: true }
+      include: { reviews: true },
     });
 
     if (!product) {
@@ -50,13 +50,13 @@ export class ProductService {
   async updateProduct(id: string, dto: UpdateProductDto): Promise<Product> {
     return this.prisma.product.update({
       where: { id },
-      data: dto
+      data: dto,
     });
   }
 
   async deleteProduct(id: string): Promise<void> {
     await this.prisma.product.delete({
-      where: { id }
+      where: { id },
     });
   }
 }
